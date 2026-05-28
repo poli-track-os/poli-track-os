@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import SiteHeader from '@/components/SiteHeader';
@@ -180,11 +180,11 @@ const Timeline = () => {
                       </div>
                       <div className="font-bold text-sm leading-tight">{event.title}</div>
                       {event.politicians && (
-                        <a href={`/actors/${event.politicians.id}`} className="font-mono text-xs text-accent hover:underline">
+                        <Link to={`/actors/${event.politicians.id}`} className="font-mono text-xs text-accent hover:underline">
                           {event.politicians.name}
                           {event.politicians.party_name && ` · ${event.politicians.party_name}`}
                           {event.politicians.country_code && ` · ${event.politicians.country_code}`}
-                        </a>
+                        </Link>
                       )}
                     </div>
                     <div className="text-right shrink-0">
