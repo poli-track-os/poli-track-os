@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-05-28",
+  "purpose": "Per-country Wikidata position QIDs used by scripts/sync-wikidata-roster.ts to ingest currently-serving national legislators. Each entry lists the chamber name, the Wikidata Q-item for the 'member of <chamber>' position, the minimum start date used to filter for currently-serving members (Wikidata is incomplete on end-date qualifiers), and the country name as it should appear in politicians.country_name.",
+  "ingestion_strategy": "SPARQL query at https://query.wikidata.org/sparql. For each (country, position_qid) pair we fetch every person whose P39 statement has the given position and whose pq:P580 start time is >= min_start_date and whose pq:P582 end time (if present) is in the future or absent. The query returns the person QID, label, party label, start_time, end_time, and birth_year. The script then UPSERTs into politicians with data_source='wikidata_roster' and source_url='https://www.wikidata.org/wiki/<QID>'. Operators verify per-country counts against publicly known chamber sizes before flipping enabled to true.",
+  "countries": [
+    {
+      "country_code": "US",
+      "country_name": "United States",
+      "language": "en",
+      "enabled": false,
+      "expected_member_count_floor": 530,
+      "chambers": [
+        {
+          "name": "United States House of Representatives",
+          "position_qid": "Q13218630",
+          "min_start_date": "2023-01-03",
+          "role_label": "Member of the US House of Representatives",
+          "jurisdiction": "federal"
+        },
+        {
+          "name": "United States Senate",
+          "position_qid": "Q4416090",
+          "min_start_date": "2019-01-03",
+          "role_label": "United States Senator",
+          "jurisdiction": "federal"
+        }
+      ]
+    },
+    {
+      "country_code": "GB",
+      "country_name": "United Kingdom",
+      "language": "en",
+      "enabled": false,
+      "expected_member_count_floor": 600,
+      "chambers": [
+        {
+          "name": "House of Commons of the United Kingdom",
+          "position_qid": "Q16707842",
+          "min_start_date": "2024-07-04",
+          "role_label": "Member of Parliament",
+          "jurisdiction": "federal"
+        }
+      ]
+    },
+    {
+      "country_code": "IL",
+      "country_name": "Israel",
+      "language": "he",
+      "enabled": false,
+      "expected_member_count_floor": 110,
+      "chambers": [
+        {
+          "name": "Knesset",
+          "position_qid": "Q190050",
+          "min_start_date": "2022-11-01",
+          "role_label": "Member of the Knesset",
+          "jurisdiction": "federal"
+        }
+      ]
+    },
+    {
+      "country_code": "RU",
+      "country_name": "Russia",
+      "language": "ru",
+      "enabled": false,
+      "expected_member_count_floor": 400,
+      "chambers": [
+        {
+          "name": "State Duma",
+          "position_qid": "Q11722099",
+          "min_start_date": "2021-10-12",
+          "role_label": "Deputy of the State Duma",
+          "jurisdiction": "federal"
+        }
+      ]
+    },
+    {
+      "country_code": "CN",
+      "country_name": "China",
+      "language": "zh",
+      "enabled": false,
+      "expected_member_count_floor": 25,
+      "chambers": [
+        {
+          "name": "Politburo Standing Committee of the Chinese Communist Party",
+          "position_qid": "Q1158148",
+          "min_start_date": "2022-10-23",
+          "role_label": "Member of the Politburo Standing Committee",
+          "jurisdiction": "federal",
+          "note": "Wikidata coverage of the full NPC (~2980 deputies) is uneven. We start with the Politburo Standing Committee as the high-signal subset. Operators can add the NPC position QID later when coverage warrants."
+        }
+      ]
+    },
+    {
+      "country_code": "JP",
+      "country_name": "Japan",
+      "language": "ja",
+      "enabled": false,
+      "expected_member_count_floor": 700,
+      "chambers": [
+        {
+          "name": "House of Representatives (Japan)",
+          "position_qid": "Q1471565",
+          "min_start_date": "2024-11-01",
+          "role_label": "Member of the House of Representatives of Japan",
+          "jurisdiction": "federal"
+        },
+        {
+          "name": "House of Councillors (Japan)",
+          "position_qid": "Q17285573",
+          "min_start_date": "2022-07-26",
+          "role_label": "Member of the House of Councillors of Japan",
+          "jurisdiction": "federal"
+        }
+      ]
+    },
+    {
+      "country_code": "IN",
+      "country_name": "India",
+      "language": "en",
+      "enabled": false,
+      "expected_member_count_floor": 540,
+      "chambers": [
+        {
+          "name": "Lok Sabha",
+          "position_qid": "Q41591617",
+          "min_start_date": "2024-06-04",
+          "role_label": "Member of the Lok Sabha",
+          "jurisdiction": "federal"
+        }
+      ]
+    },
+    {
+      "country_code": "BR",
+      "country_name": "Brazil",
+      "language": "pt",
+      "enabled": false,
+      "expected_member_count_floor": 590,
+      "chambers": [
+        {
+          "name": "Chamber of Deputies of Brazil",
+          "position_qid": "Q14959278",
+          "min_start_date": "2023-02-01",
+          "role_label": "Federal Deputy of Brazil",
+          "jurisdiction": "federal"
+        },
+        {
+          "name": "Federal Senate of Brazil",
+          "position_qid": "Q5764810",
+          "min_start_date": "2019-02-01",
+          "role_label": "Senator of Brazil",
+          "jurisdiction": "federal"
+        }
+      ]
+    },
+    {
+      "country_code": "CA",
+      "country_name": "Canada",
+      "language": "en",
+      "enabled": false,
+      "expected_member_count_floor": 330,
+      "chambers": [
+        {
+          "name": "House of Commons of Canada",
+          "position_qid": "Q15964890",
+          "min_start_date": "2025-09-01",
+          "role_label": "Member of the House of Commons of Canada",
+          "jurisdiction": "federal"
+        }
+      ]
+    },
+    {
+      "country_code": "AU",
+      "country_name": "Australia",
+      "language": "en",
+      "enabled": false,
+      "expected_member_count_floor": 220,
+      "chambers": [
+        {
+          "name": "Australian House of Representatives",
+          "position_qid": "Q18020590",
+          "min_start_date": "2025-05-01",
+          "role_label": "Member of the Australian House of Representatives",
+          "jurisdiction": "federal"
+        },
+        {
+          "name": "Australian Senate",
+          "position_qid": "Q123013",
+          "min_start_date": "2019-07-01",
+          "role_label": "Senator of Australia",
+          "jurisdiction": "federal"
+        }
+      ]
+    }
+  ]
+}

@@ -1037,3 +1037,160 @@ No wrapper script, no cron, no CI job calls any of these. The pipeline's executi
 - **Service role key** — the elevated Supabase API key that bypasses RLS. All edge functions use it.
 - **RLS** — Row-Level Security. Every table in this schema has a permissive `SELECT USING (true)` policy plus no INSERT/UPDATE/DELETE policies, meaning only the service role can write.
 - **Fire-and-forget chain** — a chained HTTP call that is not awaited and whose errors are swallowed; used by the national-parl → enrich-wiki chain.
+
+## Appendix C: Tier-1 News Pipeline (added 2026-05-28)
+
+The Tier-1 news pipeline ingests reporting from a curated allowlist of
+gold-standard news outlets and extracts structured events,
+relationships, and claims about tracked politicians.
+
+### Components
+
+| Layer | Code | Writes to |
+|---|---|---|
+| Source catalog | [data/source-catalog/news-outlets-tier1.json](data/source-catalog/news-outlets-tier1.json) | — |
+| Edge function | [supabase/functions/scrape-news-outlets/index.ts](supabase/functions/scrape-news-outlets/index.ts) | `raw_news_articles`, `sources`, `scrape_runs` |
+| LLM extractor | [scripts/extract-news-events.ts](scripts/extract-news-events.ts) | `political_events`, `relationships`, `claims` |
+| Roster ingester | [scripts/sync-wikidata-roster.ts](scripts/sync-wikidata-roster.ts) | `politicians` (for non-EU countries) |
+| Bundle builder | [scripts/build-news-outlet-bundle.ts](scripts/build-news-outlet-bundle.ts) | `supabase/functions/scrape-news-outlets/outlets.ts` |
+| Disable script | [scripts/disable-outlet.ts](scripts/disable-outlet.ts) | `political_events`, `relationships`, `raw_news_articles` |
+| Helpers (tested) | [src/lib/news-helpers.ts](src/lib/news-helpers.ts) | — |
+| Prompt v1 | [prompts/event-extraction-news-v1.md](prompts/event-extraction-news-v1.md) | — |
+| Public page | [src/pages/Sources.tsx](src/pages/Sources.tsx) at `/sources` | — |
+
+### Operator runbook
+
+#### One-time setup
+
+1. Apply the new migrations:
+
+   ```bash
+   # files added on 2026-05-28
+   supabase db push  # or run via SQL editor:
+   #   20260528100000_data_source_enum_tier1_news_wikidata_roster.sql
+   #   20260528100100_raw_news_articles.sql
+   #   20260528100200_pending_review_gate.sql
+   ```
+
+2. Regenerate Supabase TS types so the new tables and columns are visible
+   to the frontend (`src/integrations/supabase/types.ts`).
+
+3. Capture the three reliability signals per outlet
+   (NewsGuard ≥ 80, RSF country top-30, Ad Fontes ≥ 40), populate the
+   `scores` fields in [data/source-catalog/news-outlets-tier1.json](data/source-catalog/news-outlets-tier1.json),
+   and flip `enabled: true` for the outlets that pass.
+
+4. Regenerate the outlets bundle that the edge function reads at runtime:
+
+   ```bash
+   npm run build:news-outlet-bundle
+   ```
+
+5. Deploy the edge function:
+
+   ```bash
+   supabase functions deploy scrape-news-outlets
+   ```
+
+#### Non-EU roster ingestion
+
+The app currently ships with EU politicians only. To extend coverage to
+US, UK, IL, RU, CN, JP, IN, BR, CA, AU:
+
+```bash
+# Dry-run a single country to verify SPARQL coverage:
+node --experimental-strip-types scripts/sync-wikidata-roster.ts --country US
+
+# Apply when the returned count >= expected_member_count_floor:
+node --experimental-strip-types scripts/sync-wikidata-roster.ts --country US --apply
+
+# Or all countries in one pass:
+node --experimental-strip-types scripts/sync-wikidata-roster.ts --apply
+```
+
+If the count is below the floor, edit
+[data/source-catalog/wikidata-rosters.json](data/source-catalog/wikidata-rosters.json)
+to tune the position QID or the `min_start_date`. Wikidata coverage
+varies country-by-country; per-country national-parliament ingesters
+(modeled on `scripts/sync-bundestag-dip.ts`) should replace the
+Wikidata-only path as they're added.
+
+#### News ingestion (daily)
+
+```bash
+# Fetch RSS + bodies into raw_news_articles:
+curl -X POST "$SUPABASE_URL/functions/v1/scrape-news-outlets" \
+  -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{}'    # or {"outletIds": ["reuters","bbc"]}, or {"dryRun": true}
+
+# LLM extraction (REQUIRED: cost ceiling and API key):
+ANTHROPIC_API_KEY=sk-... MAX_USD_PER_RUN=2.00 \
+  node --experimental-strip-types scripts/extract-news-events.ts \
+    --apply --model claude-haiku-4-5-20251001 --limit 50
+```
+
+The extractor checkpoints via `raw_news_articles.processed_at`, so
+crashing mid-batch and re-running picks up where it left off.
+
+#### Review queue
+
+Rows with `pending_review = true` are hidden from the public read role
+via the RLS policy added in
+`20260528100200_pending_review_gate.sql`. Review them:
+
+```sql
+SELECT id, politician_id, event_type, title, source_url,
+       extraction_confidence, raw_data->>'outlet_id' AS outlet
+  FROM political_events
+ WHERE pending_review = true
+ ORDER BY event_timestamp DESC
+ LIMIT 50;
+```
+
+To approve:
+
+```sql
+UPDATE political_events SET pending_review = false WHERE id = '...';
+INSERT INTO review_queue (target_table, target_id, decision, reviewed_by, reviewed_at)
+VALUES ('political_events', '...', 'approve', 'op@example.com', now());
+```
+
+To reject: leave `pending_review = true` and log a 'reject' decision in
+`review_queue`.
+
+#### Takedown (outlet disable)
+
+```bash
+# Dry-run first:
+node --experimental-strip-types scripts/disable-outlet.ts <outlet_id> --reason "ToS update"
+# Apply (flips catalog enabled=false + hides pending rows):
+node --experimental-strip-types scripts/disable-outlet.ts <outlet_id> --reason "ToS update" --apply
+# Add --scrub-body to also null out body_text for that outlet.
+```
+
+After disabling, regenerate the bundle and redeploy:
+
+```bash
+npm run build:news-outlet-bundle
+supabase functions deploy scrape-news-outlets
+```
+
+### Provenance contract
+
+Every row written by this pipeline carries:
+
+- `source = 'tier1_news'` (enum)
+- `source_url` = the article URL
+- `extraction_model` = the model that produced the row
+- `extraction_confidence` = the model's self-reported confidence
+- `raw_data.outlet_id` = the outlet's id in the catalog
+- `raw_data.outlet_tier` = 1 / 2 / 3 (mapped to trust_level 2 / 3 / 4)
+- `raw_data.article_title` = the publisher's headline
+- `raw_data.extraction_prompt_hash` = sha256 prefix of the prompt that
+  produced the row (so historical extractions remain traceable to the
+  exact prompt version)
+
+The frontend timeline ([src/components/ActorTimeline.tsx](src/components/ActorTimeline.tsx))
+surfaces all of these: the outlet name, the trust-level chip, the
+confidence chip (LLM 87%), and the link to the source article.

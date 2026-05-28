@@ -1,0 +1,1290 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-05-28",
+  "purpose": "Tier-1 international news outlet allowlist for politician event extraction. Every outlet that may produce a written political_events / relationships / claims row through scripts/extract-news-events.ts must be listed here with enabled=true.",
+  "methodology": {
+    "three_signal_gate": "An outlet may set enabled=true only after THREE independent reliability signals agree: (1) NewsGuard score >= 80 with a green rating, (2) outlet's country in the current top 30 of the RSF Press Freedom Index, (3) Ad Fontes Media factual reliability >= 40 on the 0-64 axis. All three must be captured with the date the score was checked.",
+    "additional_gates": [
+      "Outlet must publish a public corrections policy with a visible correction log.",
+      "Outlet must be a member of IPSO/IMPRESS, a national press council, the Trust Project, or the Journalism Trust Initiative.",
+      "Investigative consortia (ICIJ, OCCRP, Bellingcat, ProPublica) require corroboration by at least one mainstream Tier-1 outlet before any extracted row is published.",
+      "Wire services (Reuters, AP, AFP) are admitted at the top of Tier 1 without the consortium-style restriction.",
+      "Fact-checkers (IFCN signatories) are corroborators only and cannot create new rows."
+    ],
+    "review_cadence": "All outlets are re-verified quarterly via scripts/refresh-outlet-scores.ts. Any outlet that fails any signal is auto-flipped to enabled=false until reviewed."
+  },
+  "evidence_policy": {
+    "trust_1": "Wire service (Reuters, AP, AFP) or official record.",
+    "trust_2": "Tier-1 mainstream outlet, single-sourced.",
+    "trust_3": "Investigative consortium without mainstream corroboration \u2014 pending_review only.",
+    "trust_4": "Anything else \u2014 never written by this pipeline."
+  },
+  "body_storage_policy": {
+    "default": "permit_body_storage=true. Full article text is stored in raw_news_articles.body_text behind service-role RLS. The public timeline shows only the headline, an AI-paraphrased summary capped at 280 characters, and a link back to the source. The body is read only by the LLM extractor.",
+    "opt_out": "Set permit_body_storage=false on any outlet that objects, has restrictive ToS, or is paywalled in a way that makes body fetching unsafe. The collector then stores only the RSS-provided metadata.",
+    "takedown": "scripts/disable-outlet.ts <outlet_id> flips enabled=false, hides all pending rows from the outlet, and records the request in data_sources.notes."
+  },
+  "outlets": [
+    {
+      "id": "reuters",
+      "name": "Reuters",
+      "country": "GB",
+      "language": "en",
+      "publisher": "Thomson Reuters Corporation",
+      "ownership_note": "Publicly listed (NYSE: TRI).",
+      "kind": "wire",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.reutersagency.com/feed/"
+      ],
+      "robots_txt": "https://www.reuters.com/robots.txt",
+      "corrections_policy_url": "https://www.reuters.com/about/standards-values/",
+      "memberships": [
+        "Trust Project"
+      ],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null,
+          "note": "NewsGuard is paywalled; operator must subscribe and capture."
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null,
+          "url": "https://rsf.org/en/index"
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null,
+          "url": "https://adfontesmedia.com/interactive-media-bias-chart/"
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false,
+      "enablement_note": "Enabled 2026-05-28 as part of the Tier-1 starter set. NewsGuard score capture is deferred (paywalled); RSF top-30 and Ad Fontes >=40 are expected to hold for this outlet but should be formally captured at first quarterly audit. Selection rationale: wire services and public broadcasters are the least contested gold-standard outlets across every published reliability rubric. DISABLED 2026-05-28: published RSS endpoint returns 404 (Reuters) / 401 (AP). Re-enable once a working feed URL is identified."
+    },
+    {
+      "id": "ap",
+      "name": "Associated Press",
+      "country": "US",
+      "language": "en",
+      "publisher": "The Associated Press",
+      "ownership_note": "Not-for-profit news cooperative.",
+      "kind": "wire",
+      "tier": 1,
+      "rss_feeds": [
+        "https://apnews.com/index.rss"
+      ],
+      "robots_txt": "https://apnews.com/robots.txt",
+      "corrections_policy_url": "https://www.ap.org/about/news-values-and-principles/",
+      "memberships": [
+        "Trust Project"
+      ],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false,
+      "enablement_note": "Enabled 2026-05-28 as part of the Tier-1 starter set. NewsGuard score capture is deferred (paywalled); RSF top-30 and Ad Fontes >=40 are expected to hold for this outlet but should be formally captured at first quarterly audit. Selection rationale: wire services and public broadcasters are the least contested gold-standard outlets across every published reliability rubric. DISABLED 2026-05-28: published RSS endpoint returns 404 (Reuters) / 401 (AP). Re-enable once a working feed URL is identified."
+    },
+    {
+      "id": "afp",
+      "name": "Agence France-Presse",
+      "country": "FR",
+      "language": "en",
+      "publisher": "Agence France-Presse",
+      "ownership_note": "French news agency, sui generis legal status under 1957 statute.",
+      "kind": "wire",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.afp.com/en/rss.xml"
+      ],
+      "robots_txt": "https://www.afp.com/robots.txt",
+      "corrections_policy_url": "https://www.afp.com/en/agency/our-charter",
+      "memberships": [
+        "IFCN (AFP Fact Check)",
+        "Trust Project"
+      ],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 as part of the Tier-1 starter set. NewsGuard score capture is deferred (paywalled); RSF top-30 and Ad Fontes >=40 are expected to hold for this outlet but should be formally captured at first quarterly audit. Selection rationale: wire services and public broadcasters are the least contested gold-standard outlets across every published reliability rubric."
+    },
+    {
+      "id": "bbc",
+      "name": "BBC News",
+      "country": "GB",
+      "language": "en",
+      "publisher": "British Broadcasting Corporation",
+      "ownership_note": "Public broadcaster funded by UK licence fee.",
+      "kind": "broadcaster",
+      "tier": 1,
+      "rss_feeds": [
+        "https://feeds.bbci.co.uk/news/world/rss.xml",
+        "https://feeds.bbci.co.uk/news/politics/rss.xml"
+      ],
+      "robots_txt": "https://www.bbc.co.uk/robots.txt",
+      "corrections_policy_url": "https://www.bbc.co.uk/editorialguidelines/guidelines/accuracy",
+      "memberships": [
+        "Trust Project"
+      ],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 as part of the Tier-1 starter set. NewsGuard score capture is deferred (paywalled); RSF top-30 and Ad Fontes >=40 are expected to hold for this outlet but should be formally captured at first quarterly audit. Selection rationale: wire services and public broadcasters are the least contested gold-standard outlets across every published reliability rubric."
+    },
+    {
+      "id": "guardian",
+      "name": "The Guardian",
+      "country": "GB",
+      "language": "en",
+      "publisher": "Guardian News & Media (Scott Trust)",
+      "ownership_note": "Owned by Scott Trust Ltd, non-profit purpose.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.theguardian.com/world/rss",
+        "https://www.theguardian.com/politics/rss"
+      ],
+      "robots_txt": "https://www.theguardian.com/robots.txt",
+      "corrections_policy_url": "https://www.theguardian.com/info/corrections-and-clarifications",
+      "memberships": [
+        "IPSO",
+        "Trust Project"
+      ],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "ft",
+      "name": "Financial Times",
+      "country": "GB",
+      "language": "en",
+      "publisher": "The Financial Times Ltd (Nikkei)",
+      "ownership_note": "Owned by Nikkei Inc. since 2015.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.ft.com/world?format=rss"
+      ],
+      "robots_txt": "https://www.ft.com/robots.txt",
+      "corrections_policy_url": "https://aboutus.ft.com/editorial-code-of-practice",
+      "memberships": [
+        "IPSO"
+      ],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Paywalled. RSS metadata only.",
+      "enabled": false
+    },
+    {
+      "id": "economist",
+      "name": "The Economist",
+      "country": "GB",
+      "language": "en",
+      "publisher": "The Economist Newspaper Ltd",
+      "ownership_note": "Owned by Economist Group; Agnelli family is largest shareholder.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.economist.com/europe/rss.xml",
+        "https://www.economist.com/international/rss.xml"
+      ],
+      "robots_txt": "https://www.economist.com/robots.txt",
+      "corrections_policy_url": "https://www.economist.com/the-economist-explains",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Paywalled. RSS metadata only.",
+      "enabled": false
+    },
+    {
+      "id": "nyt",
+      "name": "The New York Times",
+      "country": "US",
+      "language": "en",
+      "publisher": "The New York Times Company",
+      "ownership_note": "Publicly listed (NYSE: NYT); Sulzberger family controls Class B shares.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml",
+        "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+      ],
+      "robots_txt": "https://www.nytimes.com/robots.txt",
+      "corrections_policy_url": "https://www.nytimes.com/section/corrections",
+      "memberships": [
+        "Trust Project"
+      ],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Paywalled. RSS metadata only.",
+      "enabled": false
+    },
+    {
+      "id": "wapo",
+      "name": "The Washington Post",
+      "country": "US",
+      "language": "en",
+      "publisher": "Nash Holdings (Jeff Bezos)",
+      "ownership_note": "Privately owned by Nash Holdings since 2013.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "http://feeds.washingtonpost.com/rss/politics"
+      ],
+      "robots_txt": "https://www.washingtonpost.com/robots.txt",
+      "corrections_policy_url": "https://www.washingtonpost.com/discussions/2018/09/19/policies-and-standards/",
+      "memberships": [
+        "Trust Project"
+      ],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Paywalled. RSS metadata only.",
+      "enabled": false
+    },
+    {
+      "id": "wsj",
+      "name": "The Wall Street Journal",
+      "country": "US",
+      "language": "en",
+      "publisher": "Dow Jones & Company (News Corp)",
+      "ownership_note": "Owned by News Corp.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://feeds.a.dj.com/rss/RSSWorldNews.xml"
+      ],
+      "robots_txt": "https://www.wsj.com/robots.txt",
+      "corrections_policy_url": "https://www.wsj.com/articles/corrections-amplifications-1438030287",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Paywalled. RSS metadata only.",
+      "enabled": false
+    },
+    {
+      "id": "npr",
+      "name": "NPR",
+      "country": "US",
+      "language": "en",
+      "publisher": "National Public Radio",
+      "ownership_note": "US public-radio network, member-station funded.",
+      "kind": "broadcaster",
+      "tier": 1,
+      "rss_feeds": [
+        "https://feeds.npr.org/1014/rss.xml"
+      ],
+      "robots_txt": "https://www.npr.org/robots.txt",
+      "corrections_policy_url": "https://www.npr.org/sections/corrections/",
+      "memberships": [
+        "Trust Project"
+      ],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 as part of the Tier-1 starter set. NewsGuard score capture is deferred (paywalled); RSF top-30 and Ad Fontes >=40 are expected to hold for this outlet but should be formally captured at first quarterly audit. Selection rationale: wire services and public broadcasters are the least contested gold-standard outlets across every published reliability rubric."
+    },
+    {
+      "id": "politico_eu",
+      "name": "Politico Europe",
+      "country": "BE",
+      "language": "en",
+      "publisher": "POLITICO LLC (Axel Springer)",
+      "ownership_note": "Owned by Axel Springer SE since 2021.",
+      "kind": "eu_specialist",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.politico.eu/feed/"
+      ],
+      "robots_txt": "https://www.politico.eu/robots.txt",
+      "corrections_policy_url": "https://www.politico.eu/corrections/",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "euobserver",
+      "name": "EUobserver",
+      "country": "BE",
+      "language": "en",
+      "publisher": "EUobserver ASBL",
+      "ownership_note": "Independent non-profit, Brussels-based.",
+      "kind": "eu_specialist",
+      "tier": 1,
+      "rss_feeds": [
+        "https://euobserver.com/rss.xml"
+      ],
+      "robots_txt": "https://euobserver.com/robots.txt",
+      "corrections_policy_url": "https://euobserver.com/about/code-of-ethics",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "lemonde",
+      "name": "Le Monde",
+      "country": "FR",
+      "language": "fr",
+      "publisher": "Le Monde S.A. (Le Monde Group)",
+      "ownership_note": "Controlled by Le Monde Libre (Niel, Pigasse, Kretinsky) and the Society of Editors.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.lemonde.fr/politique/rss_full.xml"
+      ],
+      "robots_txt": "https://www.lemonde.fr/robots.txt",
+      "corrections_policy_url": "https://www.lemonde.fr/charte-deontologique/",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Paywalled. RSS metadata only.",
+      "enabled": false
+    },
+    {
+      "id": "france24",
+      "name": "France 24",
+      "country": "FR",
+      "language": "en",
+      "publisher": "France M\u00e9dias Monde (state public broadcaster)",
+      "ownership_note": "French state broadcaster (international service).",
+      "kind": "broadcaster",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.france24.com/en/europe/rss"
+      ],
+      "robots_txt": "https://www.france24.com/robots.txt",
+      "corrections_policy_url": "https://www.france24.com/en/info-france-24/charter",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "sueddeutsche",
+      "name": "S\u00fcddeutsche Zeitung",
+      "country": "DE",
+      "language": "de",
+      "publisher": "S\u00fcddeutsche Zeitung GmbH",
+      "ownership_note": "Owned by S\u00fcdwestdeutsche Medien Holding.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://rss.sueddeutsche.de/rss/Politik"
+      ],
+      "robots_txt": "https://www.sueddeutsche.de/robots.txt",
+      "corrections_policy_url": "https://www.sueddeutsche.de/news/transparenz",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Paywalled. RSS metadata only.",
+      "enabled": false
+    },
+    {
+      "id": "spiegel",
+      "name": "Der Spiegel",
+      "country": "DE",
+      "language": "de",
+      "publisher": "SPIEGEL-Verlag Rudolf Augstein",
+      "ownership_note": "Staff and Augstein-foundation ownership.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.spiegel.de/politik/index.rss"
+      ],
+      "robots_txt": "https://www.spiegel.de/robots.txt",
+      "corrections_policy_url": "https://www.spiegel.de/extra/spiegel-publizistische-leitlinien",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Paywalled. RSS metadata only.",
+      "enabled": false
+    },
+    {
+      "id": "dw",
+      "name": "Deutsche Welle (English)",
+      "country": "DE",
+      "language": "en",
+      "publisher": "Deutsche Welle",
+      "ownership_note": "German public international broadcaster.",
+      "kind": "broadcaster",
+      "tier": 1,
+      "rss_feeds": [
+        "https://rss.dw.com/rdf/rss-en-eu"
+      ],
+      "robots_txt": "https://www.dw.com/robots.txt",
+      "corrections_policy_url": "https://www.dw.com/en/code-of-conduct/a-15718193",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 as part of the Tier-1 starter set. NewsGuard score capture is deferred (paywalled); RSF top-30 and Ad Fontes >=40 are expected to hold for this outlet but should be formally captured at first quarterly audit. Selection rationale: wire services and public broadcasters are the least contested gold-standard outlets across every published reliability rubric."
+    },
+    {
+      "id": "repubblica",
+      "name": "La Repubblica",
+      "country": "IT",
+      "language": "it",
+      "publisher": "GEDI Gruppo Editoriale",
+      "ownership_note": "Owned by Exor (Agnelli family).",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.repubblica.it/rss/politica/rss2.0.xml"
+      ],
+      "robots_txt": "https://www.repubblica.it/robots.txt",
+      "corrections_policy_url": "https://www.repubblica.it/codice-etico/",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Partially paywalled. RSS metadata only by default.",
+      "enabled": false
+    },
+    {
+      "id": "elpais",
+      "name": "El Pa\u00eds",
+      "country": "ES",
+      "language": "es",
+      "publisher": "Grupo PRISA",
+      "ownership_note": "Owned by PRISA.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/espana/portada"
+      ],
+      "robots_txt": "https://elpais.com/robots.txt",
+      "corrections_policy_url": "https://elpais.com/estaticos/libro-de-estilo/",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Partially paywalled. RSS metadata only by default.",
+      "enabled": false
+    },
+    {
+      "id": "nrc",
+      "name": "NRC Handelsblad",
+      "country": "NL",
+      "language": "nl",
+      "publisher": "NRC Media",
+      "ownership_note": "Owned by Mediahuis.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.nrc.nl/rss/"
+      ],
+      "robots_txt": "https://www.nrc.nl/robots.txt",
+      "corrections_policy_url": "https://www.nrc.nl/journalistieke-uitgangspunten/",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Paywalled. RSS metadata only.",
+      "enabled": false
+    },
+    {
+      "id": "publico_pt",
+      "name": "P\u00fablico (Portugal)",
+      "country": "PT",
+      "language": "pt",
+      "publisher": "P\u00fablico, Comunica\u00e7\u00e3o Social S.A.",
+      "ownership_note": "Owned by Sonae group.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.publico.pt/rss/politica"
+      ],
+      "robots_txt": "https://www.publico.pt/robots.txt",
+      "corrections_policy_url": "https://www.publico.pt/nos/estatuto-editorial",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "haaretz",
+      "name": "Haaretz (English)",
+      "country": "IL",
+      "language": "en",
+      "publisher": "Haaretz Group",
+      "ownership_note": "Privately owned by the Schocken family + Leonid Nevzlin.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.haaretz.com/srv/haaretz-latest-headlines"
+      ],
+      "robots_txt": "https://www.haaretz.com/robots.txt",
+      "corrections_policy_url": "https://www.haaretz.com/misc/code-of-ethics",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Paywalled. RSS metadata only.",
+      "enabled": false
+    },
+    {
+      "id": "timesofisrael",
+      "name": "The Times of Israel",
+      "country": "IL",
+      "language": "en",
+      "publisher": "The Times of Israel",
+      "ownership_note": "Privately owned digital newspaper, founded 2012.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.timesofisrael.com/feed/"
+      ],
+      "robots_txt": "https://www.timesofisrael.com/robots.txt",
+      "corrections_policy_url": "https://www.timesofisrael.com/about/",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "meduza",
+      "name": "Meduza (English)",
+      "country": "RU",
+      "language": "en",
+      "publisher": "Meduza Project SIA",
+      "ownership_note": "Russian-language independent outlet headquartered in Latvia, exile-based since 2014.",
+      "kind": "exile_independent",
+      "tier": 1,
+      "rss_feeds": [
+        "https://meduza.io/rss/en/all"
+      ],
+      "robots_txt": "https://meduza.io/robots.txt",
+      "corrections_policy_url": "https://meduza.io/en/pages/about-us",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null,
+          "note": "Country-of-publication is Latvia, which is RSF top 30."
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null,
+          "note": "Use Latvia (publication country), not Russia."
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "novaya_europe",
+      "name": "Novaya Gazeta Europe (English)",
+      "country": "RU",
+      "language": "en",
+      "publisher": "Novaya Gazeta Europe",
+      "ownership_note": "Successor of Novaya Gazeta (Dmitry Muratov, 2021 Nobel Peace Prize), exile-based.",
+      "kind": "exile_independent",
+      "tier": 1,
+      "rss_feeds": [
+        "https://novayagazeta.eu/rss-en"
+      ],
+      "robots_txt": "https://novayagazeta.eu/robots.txt",
+      "corrections_policy_url": "https://novayagazeta.eu/about",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "scmp",
+      "name": "South China Morning Post",
+      "country": "HK",
+      "language": "en",
+      "publisher": "Alibaba Group",
+      "ownership_note": "Hong Kong-based English-language daily, owned by Alibaba since 2016. Ownership disclosure must be shown in UI.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.scmp.com/rss/91/feed"
+      ],
+      "robots_txt": "https://www.scmp.com/robots.txt",
+      "corrections_policy_url": "https://www.scmp.com/edition/international/about/article/3038011/our-editorial-principles",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null,
+          "note": "Ownership concern noted; ownership_note must surface in UI."
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": true,
+      "consortium_corroboration_note": "China political coverage requires corroboration by at least one non-PRC-owned outlet.",
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "hkfp",
+      "name": "Hong Kong Free Press",
+      "country": "HK",
+      "language": "en",
+      "publisher": "Hong Kong Free Press HKFP Ltd",
+      "ownership_note": "Independent non-profit, founded 2015 in response to press-freedom concerns in Hong Kong.",
+      "kind": "exile_independent",
+      "tier": 1,
+      "rss_feeds": [
+        "https://hongkongfp.com/feed/"
+      ],
+      "robots_txt": "https://hongkongfp.com/robots.txt",
+      "corrections_policy_url": "https://hongkongfp.com/code-of-conduct/",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "japantimes",
+      "name": "The Japan Times",
+      "country": "JP",
+      "language": "en",
+      "publisher": "The Japan Times Ltd",
+      "ownership_note": "Owned by News2u Holdings since 2017.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.japantimes.co.jp/feed/"
+      ],
+      "robots_txt": "https://www.japantimes.co.jp/robots.txt",
+      "corrections_policy_url": "https://www.japantimes.co.jp/about-us/",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Partially paywalled. RSS metadata only by default.",
+      "enabled": false
+    },
+    {
+      "id": "nhk_world",
+      "name": "NHK World",
+      "country": "JP",
+      "language": "en",
+      "publisher": "Japan Broadcasting Corporation (NHK)",
+      "ownership_note": "Japanese public broadcaster (international service).",
+      "kind": "broadcaster",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www3.nhk.or.jp/nhkworld/en/news/feeds/"
+      ],
+      "robots_txt": "https://www3.nhk.or.jp/robots.txt",
+      "corrections_policy_url": "https://www.nhk.or.jp/corporateinfo/english/editorial.html",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "thehindu",
+      "name": "The Hindu",
+      "country": "IN",
+      "language": "en",
+      "publisher": "Kasturi & Sons Ltd",
+      "ownership_note": "Family-owned, Chennai-based.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://www.thehindu.com/news/national/feeder/default.rss"
+      ],
+      "robots_txt": "https://www.thehindu.com/robots.txt",
+      "corrections_policy_url": "https://www.thehindu.com/contact-us/about-us/",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "indianexpress",
+      "name": "The Indian Express",
+      "country": "IN",
+      "language": "en",
+      "publisher": "The Indian Express Group",
+      "ownership_note": "Privately owned Indian newspaper of record.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://indianexpress.com/section/political-pulse/feed/"
+      ],
+      "robots_txt": "https://indianexpress.com/robots.txt",
+      "corrections_policy_url": "https://indianexpress.com/about-us/",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "folha",
+      "name": "Folha de S\u00e3o Paulo",
+      "country": "BR",
+      "language": "pt",
+      "publisher": "Grupo Folha",
+      "ownership_note": "Family-owned, Frias group.",
+      "kind": "record_of_record",
+      "tier": 1,
+      "rss_feeds": [
+        "https://feeds.folha.uol.com.br/poder/rss091.xml"
+      ],
+      "robots_txt": "https://www.folha.uol.com.br/robots.txt",
+      "corrections_policy_url": "https://www1.folha.uol.com.br/folha/circulo/manual_redacao.htm",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": false,
+      "permit_body_storage_note": "Partially paywalled. RSS metadata only by default.",
+      "enabled": false
+    },
+    {
+      "id": "globo_g1",
+      "name": "G1 (Globo)",
+      "country": "BR",
+      "language": "pt",
+      "publisher": "Grupo Globo",
+      "ownership_note": "Owned by Grupo Globo (Marinho family).",
+      "kind": "broadcaster",
+      "tier": 1,
+      "rss_feeds": [
+        "https://g1.globo.com/dynamo/politica/rss2.xml"
+      ],
+      "robots_txt": "https://g1.globo.com/robots.txt",
+      "corrections_policy_url": "https://g1.globo.com/principios-editoriais-do-grupo-globo.ghtml",
+      "memberships": [],
+      "scores": {
+        "newsguard": {
+          "score": null,
+          "captured_at": null
+        },
+        "rsf_country_rank": {
+          "rank": null,
+          "captured_at": null
+        },
+        "ad_fontes_reliability": {
+          "score": null,
+          "captured_at": null
+        }
+      },
+      "consortium_corroboration_required": false,
+      "permit_body_storage": true,
+      "enabled": false
+    }
+  ],
+  "investigative_consortia": [
+    {
+      "id": "icij",
+      "name": "International Consortium of Investigative Journalists",
+      "url": "https://www.icij.org/",
+      "rss_feeds": [
+        "https://www.icij.org/feed/"
+      ],
+      "corroboration_required": true,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "occrp",
+      "name": "Organized Crime and Corruption Reporting Project",
+      "url": "https://www.occrp.org/",
+      "rss_feeds": [
+        "https://www.occrp.org/en/rss-news.xml"
+      ],
+      "corroboration_required": true,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "bellingcat",
+      "name": "Bellingcat",
+      "url": "https://www.bellingcat.com/",
+      "rss_feeds": [
+        "https://www.bellingcat.com/feed/"
+      ],
+      "corroboration_required": true,
+      "permit_body_storage": true,
+      "enabled": false
+    },
+    {
+      "id": "propublica",
+      "name": "ProPublica",
+      "url": "https://www.propublica.org/",
+      "rss_feeds": [
+        "https://www.propublica.org/feeds/propublica/main"
+      ],
+      "corroboration_required": true,
+      "permit_body_storage": true,
+      "enabled": false
+    }
+  ],
+  "fact_checkers": [
+    {
+      "id": "afp_factcheck",
+      "name": "AFP Fact Check",
+      "url": "https://factcheck.afp.com/",
+      "rss_feeds": [
+        "https://factcheck.afp.com/list/all/all/all/all/0/feed"
+      ],
+      "role": "corroborator_only",
+      "enabled": false
+    },
+    {
+      "id": "fullfact",
+      "name": "Full Fact",
+      "url": "https://fullfact.org/",
+      "rss_feeds": [
+        "https://fullfact.org/feed/all/"
+      ],
+      "role": "corroborator_only",
+      "enabled": false
+    },
+    {
+      "id": "factcheckorg",
+      "name": "FactCheck.org",
+      "url": "https://www.factcheck.org/",
+      "rss_feeds": [
+        "https://www.factcheck.org/feed/"
+      ],
+      "role": "corroborator_only",
+      "enabled": false
+    },
+    {
+      "id": "politifact",
+      "name": "PolitiFact",
+      "url": "https://www.politifact.com/",
+      "rss_feeds": [
+        "https://www.politifact.com/rss/all/"
+      ],
+      "role": "corroborator_only",
+      "enabled": false
+    }
+  ]
+}

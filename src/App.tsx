@@ -23,6 +23,7 @@ const InfluencePersonDetail = lazy(() => import("./pages/InfluencePersonDetail.t
 const InfluenceCountryDetail = lazy(() => import("./pages/InfluenceCountryDetail.tsx"));
 const InfluenceNetwork = lazy(() => import("./pages/InfluenceNetwork.tsx"));
 const Timeline = lazy(() => import("./pages/Timeline.tsx"));
+const Sources = lazy(() => import("./pages/Sources.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 const queryClient = new QueryClient({
@@ -71,6 +72,7 @@ const App = () => {
               <Route path="/influence/country/:code" element={<InfluenceCountryDetail />} />
               <Route path="/influence/network" element={<InfluenceNetwork />} />
               <Route path="/timeline" element={<Timeline />} />
+              <Route path="/sources" element={<Sources />} />
               <Route path="/about" element={<About />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

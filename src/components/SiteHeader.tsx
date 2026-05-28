@@ -12,6 +12,7 @@ const navItems = [
   { path: '/timeline', label: 'TIMELINE' },
   { path: '/relationships', label: 'RELATIONSHIPS' },
   { path: '/data', label: 'DATA' },
+  { path: '/sources', label: 'SOURCES' },
   { path: '/about', label: 'ABOUT' },
 ];
 

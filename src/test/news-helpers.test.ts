@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import {
+  matchesPolitician,
+  normalizeNameToTokens,
+  outletTrustLevel,
+  pickCandidatePoliticians,
+  slugify,
+  type PoliticianForMatch,
+} from '../lib/news-helpers';
+
+const ja: PoliticianForMatch = {
+  id: 'p-ja',
+  name: 'Jane Example',
+  country_code: 'US',
+  tokens: ['JANE', 'EXAMPLE'],
+};
+const ka: PoliticianForMatch = {
+  id: 'p-ka',
+  name: 'Karl Müller',
+  country_code: 'DE',
+  tokens: ['KARL', 'MULLER'],
+};
+const jaDup: PoliticianForMatch = {
+  id: 'p-ja-de',
+  name: 'Jane Example (DE)',
+  country_code: 'DE',
+  tokens: ['JANE', 'EXAMPLE'],
+};
+
+describe('normalizeNameToTokens', () => {
+  it('folds diacritics and uppercases', () => {
+    expect(normalizeNameToTokens('Karl Müller')).toEqual(['KARL', 'MULLER']);
+    expect(normalizeNameToTokens('Émilie Côté')).toEqual(['EMILIE', 'COTE']);
+  });
+  it('drops short tokens (< 3 chars)', () => {
+    expect(normalizeNameToTokens('A J Brown')).toEqual(['BROWN']);
+  });
+  it('returns empty for noise-only names', () => {
+    expect(normalizeNameToTokens('---')).toEqual([]);
+  });
+});
+
+describe('matchesPolitician', () => {
+  it('matches when all tokens appear as whole words', () => {
+    expect(matchesPolitician('REP JANE EXAMPLE VOTED', ['JANE', 'EXAMPLE'])).toBe(true);
+  });
+  it('rejects partial-word matches', () => {
+    expect(matchesPolitician('NOTJANE EXAMPLE', ['JANE', 'EXAMPLE'])).toBe(false);
+  });
+  it('rejects when any token is missing', () => {
+    expect(matchesPolitician('JANE VOTED', ['JANE', 'EXAMPLE'])).toBe(false);
+  });
+  it('returns false on empty token list', () => {
+    expect(matchesPolitician('JANE EXAMPLE', [])).toBe(false);
+  });
+});
+
+describe('pickCandidatePoliticians', () => {
+  it('returns the single match when title clearly names one politician', () => {
+    const hits = pickCandidatePoliticians('Jane Example votes yes', '', 'US', [ja, ka]);
+    expect(hits.map((p) => p.id)).toEqual(['p-ja']);
+  });
+
+  it('matches against folded diacritics', () => {
+    const hits = pickCandidatePoliticians('Karl Müller speaks', '', 'DE', [ja, ka]);
+    expect(hits.map((p) => p.id)).toEqual(['p-ka']);
+  });
+
+  it('rejects single-token politicians (>= 2 tokens required)', () => {
+    const onlyLastName: PoliticianForMatch = { id: 'p-x', name: 'Smith', country_code: 'US', tokens: ['SMITH'] };
+    const hits = pickCandidatePoliticians('John Smith speaks', '', 'US', [onlyLastName]);
+    expect(hits).toEqual([]);
+  });
+
+  it('returns only same-country match when two politicians share a name', () => {
+    const hits = pickCandidatePoliticians('Jane Example votes', '', 'US', [ja, jaDup]);
+    expect(hits.map((p) => p.id)).toEqual(['p-ja']);
+  });
+
+  it('returns both matches when outlet country matches neither', () => {
+    const hits = pickCandidatePoliticians('Jane Example votes', '', 'FR', [ja, jaDup]);
+    expect(hits.map((p) => p.id).sort()).toEqual(['p-ja', 'p-ja-de']);
+  });
+
+  it('looks at the summary as well as the title', () => {
+    const hits = pickCandidatePoliticians('Election results', 'Jane Example wins primary', 'US', [ja]);
+    expect(hits.map((p) => p.id)).toEqual(['p-ja']);
+  });
+});
+
+describe('outletTrustLevel', () => {
+  it('maps tier 1 → trust 2', () => { expect(outletTrustLevel(1)).toBe(2); });
+  it('maps tier 2 → trust 3', () => { expect(outletTrustLevel(2)).toBe(3); });
+  it('maps tier 3 → trust 4', () => { expect(outletTrustLevel(3)).toBe(4); });
+  it('falls back to trust 4 for unknown tiers', () => { expect(outletTrustLevel(99)).toBe(4); });
+});
+
+describe('slugify', () => {
+  it('lowercases and replaces non-alphanumeric with hyphens', () => {
+    expect(slugify('Acme Pharma AG')).toBe('acme-pharma-ag');
+  });
+  it('folds diacritics before slugging', () => {
+    expect(slugify('Süddeutsche Zeitung')).toBe('suddeutsche-zeitung');
+  });
+  it('strips leading and trailing hyphens', () => {
+    expect(slugify('--foo--')).toBe('foo');
+  });
+  it('caps length at 80 chars', () => {
+    const long = 'a'.repeat(120);
+    expect(slugify(long).length).toBeLessThanOrEqual(80);
+  });
+});

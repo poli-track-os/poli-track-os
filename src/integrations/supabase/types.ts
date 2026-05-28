@@ -14,6 +14,115 @@ export type Database = {
   }
   public: {
     Tables: {
+      api_keys: {
+        Row: {
+          created_at: string
+          id: string
+          key_hash: string
+          label: string
+          last_used_at: string | null
+          notes: string | null
+          rate_limit_rpm: number
+          revoked_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          key_hash: string
+          label: string
+          last_used_at?: string | null
+          notes?: string | null
+          rate_limit_rpm?: number
+          revoked_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key_hash?: string
+          label?: string
+          last_used_at?: string | null
+          notes?: string | null
+          rate_limit_rpm?: number
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
+      beneficial_ownership: {
+        Row: {
+          content_hash: string
+          control_type: string | null
+          created_at: string
+          data_source: string
+          fetched_at: string
+          id: string
+          owned_company_id: string
+          owner_actor_id: string | null
+          owner_company_id: string | null
+          ownership_percent: number | null
+          raw_data: Json
+          source_url: string | null
+          trust_level: number | null
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          content_hash?: string
+          control_type?: string | null
+          created_at?: string
+          data_source: string
+          fetched_at?: string
+          id?: string
+          owned_company_id: string
+          owner_actor_id?: string | null
+          owner_company_id?: string | null
+          ownership_percent?: number | null
+          raw_data?: Json
+          source_url?: string | null
+          trust_level?: number | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          content_hash?: string
+          control_type?: string | null
+          created_at?: string
+          data_source?: string
+          fetched_at?: string
+          id?: string
+          owned_company_id?: string
+          owner_actor_id?: string | null
+          owner_company_id?: string | null
+          ownership_percent?: number | null
+          raw_data?: Json
+          source_url?: string | null
+          trust_level?: number | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beneficial_ownership_owned_company_id_fkey"
+            columns: ["owned_company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beneficial_ownership_owner_actor_id_fkey"
+            columns: ["owner_actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beneficial_ownership_owner_company_id_fkey"
+            columns: ["owner_company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       claims: {
         Row: {
           data_source: string
@@ -106,6 +215,146 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      companies: {
+        Row: {
+          company_number: string | null
+          created_at: string
+          data_source: string
+          dedupe_key: string
+          dissolution_date: string | null
+          entity_id: string | null
+          fetched_at: string
+          id: string
+          incorporation_date: string | null
+          jurisdiction_code: string | null
+          legal_form: string | null
+          name: string
+          normalized_name: string
+          raw_data: Json
+          registry: string
+          sector: string | null
+          source_url: string | null
+          status: string | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          company_number?: string | null
+          created_at?: string
+          data_source?: string
+          dedupe_key: string
+          dissolution_date?: string | null
+          entity_id?: string | null
+          fetched_at?: string
+          id?: string
+          incorporation_date?: string | null
+          jurisdiction_code?: string | null
+          legal_form?: string | null
+          name: string
+          normalized_name: string
+          raw_data?: Json
+          registry: string
+          sector?: string | null
+          source_url?: string | null
+          status?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          company_number?: string | null
+          created_at?: string
+          data_source?: string
+          dedupe_key?: string
+          dissolution_date?: string | null
+          entity_id?: string | null
+          fetched_at?: string
+          id?: string
+          incorporation_date?: string | null
+          jurisdiction_code?: string | null
+          legal_form?: string | null
+          name?: string
+          normalized_name?: string
+          raw_data?: Json
+          registry?: string
+          sector?: string | null
+          source_url?: string | null
+          status?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "companies_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_officers: {
+        Row: {
+          actor_id: string | null
+          company_id: string
+          content_hash: string
+          created_at: string
+          data_source: string
+          end_date: string | null
+          fetched_at: string
+          id: string
+          name: string
+          raw_data: Json
+          role: string
+          source_url: string | null
+          start_date: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          company_id: string
+          content_hash?: string
+          created_at?: string
+          data_source: string
+          end_date?: string | null
+          fetched_at?: string
+          id?: string
+          name: string
+          raw_data?: Json
+          role: string
+          source_url?: string | null
+          start_date?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          company_id?: string
+          content_hash?: string
+          created_at?: string
+          data_source?: string
+          end_date?: string | null
+          fetched_at?: string
+          id?: string
+          name?: string
+          raw_data?: Json
+          role?: string
+          source_url?: string | null
+          start_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_officers_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_officers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       country_demographics: {
         Row: {
@@ -391,6 +640,512 @@ export type Database = {
         }
         Relationships: []
       }
+      influence_actors: {
+        Row: {
+          actor_kind: string
+          country_code: string | null
+          country_name: string | null
+          created_at: string
+          data_source: string
+          description: string | null
+          entity_id: string | null
+          external_id: string | null
+          fetched_at: string
+          id: string
+          is_pep: boolean
+          is_state_linked: boolean
+          jurisdiction: string | null
+          name: string
+          normalized_name: string
+          raw_data: Json
+          sector: string | null
+          source_url: string | null
+          trust_level: number | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          actor_kind: string
+          country_code?: string | null
+          country_name?: string | null
+          created_at?: string
+          data_source: string
+          description?: string | null
+          entity_id?: string | null
+          external_id?: string | null
+          fetched_at?: string
+          id?: string
+          is_pep?: boolean
+          is_state_linked?: boolean
+          jurisdiction?: string | null
+          name: string
+          normalized_name: string
+          raw_data?: Json
+          sector?: string | null
+          source_url?: string | null
+          trust_level?: number | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          actor_kind?: string
+          country_code?: string | null
+          country_name?: string | null
+          created_at?: string
+          data_source?: string
+          description?: string | null
+          entity_id?: string | null
+          external_id?: string | null
+          fetched_at?: string
+          id?: string
+          is_pep?: boolean
+          is_state_linked?: boolean
+          jurisdiction?: string | null
+          name?: string
+          normalized_name?: string
+          raw_data?: Json
+          sector?: string | null
+          source_url?: string | null
+          trust_level?: number | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "influence_actors_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      influence_clients: {
+        Row: {
+          actor_id: string | null
+          client_kind: string
+          company_id: string | null
+          country_code: string | null
+          country_name: string | null
+          created_at: string
+          data_source: string
+          entity_id: string | null
+          external_client_id: string | null
+          fetched_at: string
+          id: string
+          is_foreign_principal: boolean
+          name: string
+          normalized_name: string
+          principal_country_code: string | null
+          principal_country_name: string | null
+          raw_data: Json
+          sector: string | null
+          source_url: string | null
+          trust_level: number | null
+          updated_at: string
+        }
+        Insert: {
+          actor_id?: string | null
+          client_kind?: string
+          company_id?: string | null
+          country_code?: string | null
+          country_name?: string | null
+          created_at?: string
+          data_source: string
+          entity_id?: string | null
+          external_client_id?: string | null
+          fetched_at?: string
+          id?: string
+          is_foreign_principal?: boolean
+          name: string
+          normalized_name: string
+          principal_country_code?: string | null
+          principal_country_name?: string | null
+          raw_data?: Json
+          sector?: string | null
+          source_url?: string | null
+          trust_level?: number | null
+          updated_at?: string
+        }
+        Update: {
+          actor_id?: string | null
+          client_kind?: string
+          company_id?: string | null
+          country_code?: string | null
+          country_name?: string | null
+          created_at?: string
+          data_source?: string
+          entity_id?: string | null
+          external_client_id?: string | null
+          fetched_at?: string
+          id?: string
+          is_foreign_principal?: boolean
+          name?: string
+          normalized_name?: string
+          principal_country_code?: string | null
+          principal_country_name?: string | null
+          raw_data?: Json
+          sector?: string | null
+          source_url?: string | null
+          trust_level?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "influence_clients_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_clients_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_clients_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      influence_contacts: {
+        Row: {
+          client_id: string | null
+          contact_date: string | null
+          contact_type: string
+          content_hash: string
+          created_at: string
+          data_source: string
+          fetched_at: string
+          filing_id: string | null
+          id: string
+          lobby_actor_id: string | null
+          location: string | null
+          raw_data: Json
+          source_url: string | null
+          subject: string | null
+          target_actor_id: string | null
+          target_country_code: string | null
+          target_institution: string | null
+          target_name: string | null
+          target_politician_id: string | null
+          trust_level: number | null
+        }
+        Insert: {
+          client_id?: string | null
+          contact_date?: string | null
+          contact_type?: string
+          content_hash?: string
+          created_at?: string
+          data_source: string
+          fetched_at?: string
+          filing_id?: string | null
+          id?: string
+          lobby_actor_id?: string | null
+          location?: string | null
+          raw_data?: Json
+          source_url?: string | null
+          subject?: string | null
+          target_actor_id?: string | null
+          target_country_code?: string | null
+          target_institution?: string | null
+          target_name?: string | null
+          target_politician_id?: string | null
+          trust_level?: number | null
+        }
+        Update: {
+          client_id?: string | null
+          contact_date?: string | null
+          contact_type?: string
+          content_hash?: string
+          created_at?: string
+          data_source?: string
+          fetched_at?: string
+          filing_id?: string | null
+          id?: string
+          lobby_actor_id?: string | null
+          location?: string | null
+          raw_data?: Json
+          source_url?: string | null
+          subject?: string | null
+          target_actor_id?: string | null
+          target_country_code?: string | null
+          target_institution?: string | null
+          target_name?: string | null
+          target_politician_id?: string | null
+          trust_level?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "influence_contacts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "influence_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_contacts_filing_id_fkey"
+            columns: ["filing_id"]
+            isOneToOne: false
+            referencedRelation: "influence_filings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_contacts_lobby_actor_id_fkey"
+            columns: ["lobby_actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_contacts_target_actor_id_fkey"
+            columns: ["target_actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_contacts_target_politician_id_fkey"
+            columns: ["target_politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "influence_contacts_target_politician_id_fkey"
+            columns: ["target_politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_contacts_target_politician_id_fkey"
+            columns: ["target_politician_id"]
+            isOneToOne: false
+            referencedRelation: "politicians"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      influence_filings: {
+        Row: {
+          amount_high: number | null
+          amount_low: number | null
+          amount_reported: number | null
+          client_id: string | null
+          client_name: string | null
+          created_at: string
+          currency: string
+          data_source: string
+          description: string | null
+          fetched_at: string
+          filing_id: string
+          filing_type: string
+          id: string
+          issue_areas: string[]
+          period_end: string | null
+          period_start: string | null
+          principal_country_code: string | null
+          principal_country_name: string | null
+          quarter: number | null
+          raw_data: Json
+          registrant_actor_id: string | null
+          registrant_name: string | null
+          source_url: string | null
+          target_institutions: string[]
+          trust_level: number | null
+          updated_at: string
+          year: number | null
+        }
+        Insert: {
+          amount_high?: number | null
+          amount_low?: number | null
+          amount_reported?: number | null
+          client_id?: string | null
+          client_name?: string | null
+          created_at?: string
+          currency?: string
+          data_source: string
+          description?: string | null
+          fetched_at?: string
+          filing_id: string
+          filing_type: string
+          id?: string
+          issue_areas?: string[]
+          period_end?: string | null
+          period_start?: string | null
+          principal_country_code?: string | null
+          principal_country_name?: string | null
+          quarter?: number | null
+          raw_data?: Json
+          registrant_actor_id?: string | null
+          registrant_name?: string | null
+          source_url?: string | null
+          target_institutions?: string[]
+          trust_level?: number | null
+          updated_at?: string
+          year?: number | null
+        }
+        Update: {
+          amount_high?: number | null
+          amount_low?: number | null
+          amount_reported?: number | null
+          client_id?: string | null
+          client_name?: string | null
+          created_at?: string
+          currency?: string
+          data_source?: string
+          description?: string | null
+          fetched_at?: string
+          filing_id?: string
+          filing_type?: string
+          id?: string
+          issue_areas?: string[]
+          period_end?: string | null
+          period_start?: string | null
+          principal_country_code?: string | null
+          principal_country_name?: string | null
+          quarter?: number | null
+          raw_data?: Json
+          registrant_actor_id?: string | null
+          registrant_name?: string | null
+          source_url?: string | null
+          target_institutions?: string[]
+          trust_level?: number | null
+          updated_at?: string
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "influence_filings_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "influence_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_filings_registrant_actor_id_fkey"
+            columns: ["registrant_actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      influence_money: {
+        Row: {
+          amount_exact: number | null
+          amount_high: number | null
+          amount_low: number | null
+          content_hash: string
+          created_at: string
+          currency: string
+          data_source: string
+          description: string | null
+          fetched_at: string
+          filing_id: string | null
+          id: string
+          money_type: string
+          payer_actor_id: string | null
+          payer_client_id: string | null
+          period_end: string | null
+          period_start: string | null
+          raw_data: Json
+          recipient_actor_id: string | null
+          recipient_company_id: string | null
+          source_url: string | null
+          trust_level: number | null
+        }
+        Insert: {
+          amount_exact?: number | null
+          amount_high?: number | null
+          amount_low?: number | null
+          content_hash?: string
+          created_at?: string
+          currency?: string
+          data_source: string
+          description?: string | null
+          fetched_at?: string
+          filing_id?: string | null
+          id?: string
+          money_type: string
+          payer_actor_id?: string | null
+          payer_client_id?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          raw_data?: Json
+          recipient_actor_id?: string | null
+          recipient_company_id?: string | null
+          source_url?: string | null
+          trust_level?: number | null
+        }
+        Update: {
+          amount_exact?: number | null
+          amount_high?: number | null
+          amount_low?: number | null
+          content_hash?: string
+          created_at?: string
+          currency?: string
+          data_source?: string
+          description?: string | null
+          fetched_at?: string
+          filing_id?: string | null
+          id?: string
+          money_type?: string
+          payer_actor_id?: string | null
+          payer_client_id?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          raw_data?: Json
+          recipient_actor_id?: string | null
+          recipient_company_id?: string | null
+          source_url?: string | null
+          trust_level?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "influence_money_filing_id_fkey"
+            columns: ["filing_id"]
+            isOneToOne: false
+            referencedRelation: "influence_filings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_money_payer_actor_id_fkey"
+            columns: ["payer_actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_money_payer_client_id_fkey"
+            columns: ["payer_client_id"]
+            isOneToOne: false
+            referencedRelation: "influence_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_money_recipient_actor_id_fkey"
+            columns: ["recipient_actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "influence_money_recipient_company_id_fkey"
+            columns: ["recipient_company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lobby_meetings: {
         Row: {
           commissioner_org: string | null
@@ -437,6 +1192,20 @@ export type Database = {
             columns: ["lobby_id"]
             isOneToOne: false
             referencedRelation: "lobby_organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lobby_meetings_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "lobby_meetings_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
             referencedColumns: ["id"]
           },
           {
@@ -569,6 +1338,7 @@ export type Database = {
           extraction_model: string | null
           hash: string
           id: string
+          pending_review: boolean
           politician_id: string
           raw_data: Json | null
           sentiment: Database["public"]["Enums"]["sentiment_type"] | null
@@ -593,6 +1363,7 @@ export type Database = {
           extraction_model?: string | null
           hash?: string
           id?: string
+          pending_review?: boolean
           politician_id: string
           raw_data?: Json | null
           sentiment?: Database["public"]["Enums"]["sentiment_type"] | null
@@ -617,6 +1388,7 @@ export type Database = {
           extraction_model?: string | null
           hash?: string
           id?: string
+          pending_review?: boolean
           politician_id?: string
           raw_data?: Json | null
           sentiment?: Database["public"]["Enums"]["sentiment_type"] | null
@@ -629,6 +1401,20 @@ export type Database = {
           valid_to?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "political_events_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "political_events_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "political_events_politician_id_fkey"
             columns: ["politician_id"]
@@ -674,7 +1460,35 @@ export type Database = {
             foreignKeyName: "politician_associations_associate_id_fkey"
             columns: ["associate_id"]
             isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "politician_associations_associate_id_fkey"
+            columns: ["associate_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "politician_associations_associate_id_fkey"
+            columns: ["associate_id"]
+            isOneToOne: false
             referencedRelation: "politicians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "politician_associations_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "politician_associations_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
             referencedColumns: ["id"]
           },
           {
@@ -737,6 +1551,20 @@ export type Database = {
             foreignKeyName: "politician_finances_politician_id_fkey"
             columns: ["politician_id"]
             isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "politician_finances_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "politician_finances_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
             referencedRelation: "politicians"
             referencedColumns: ["id"]
           },
@@ -783,6 +1611,20 @@ export type Database = {
           sector?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "politician_investments_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "politician_investments_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "politician_investments_politician_id_fkey"
             columns: ["politician_id"]
@@ -860,6 +1702,20 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "politician_positions_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: true
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "politician_positions_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: true
+            referencedRelation: "politician_data_observatory_overview"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "politician_positions_politician_id_fkey"
             columns: ["politician_id"]
@@ -967,6 +1823,224 @@ export type Database = {
           },
         ]
       }
+      proposal_vote_events: {
+        Row: {
+          absent_count: number | null
+          abstain_count: number | null
+          against_count: number | null
+          chamber: string | null
+          created_at: string
+          for_count: number | null
+          happened_at: string | null
+          id: string
+          proposal_id: string
+          quorum_reached: boolean | null
+          quorum_required: number | null
+          result: string | null
+          source_event_id: string
+          source_payload: Json
+          source_url: string | null
+          total_cast: number | null
+          total_eligible: number | null
+          updated_at: string
+          vote_method: string | null
+        }
+        Insert: {
+          absent_count?: number | null
+          abstain_count?: number | null
+          against_count?: number | null
+          chamber?: string | null
+          created_at?: string
+          for_count?: number | null
+          happened_at?: string | null
+          id?: string
+          proposal_id: string
+          quorum_reached?: boolean | null
+          quorum_required?: number | null
+          result?: string | null
+          source_event_id: string
+          source_payload?: Json
+          source_url?: string | null
+          total_cast?: number | null
+          total_eligible?: number | null
+          updated_at?: string
+          vote_method?: string | null
+        }
+        Update: {
+          absent_count?: number | null
+          abstain_count?: number | null
+          against_count?: number | null
+          chamber?: string | null
+          created_at?: string
+          for_count?: number | null
+          happened_at?: string | null
+          id?: string
+          proposal_id?: string
+          quorum_reached?: boolean | null
+          quorum_required?: number | null
+          result?: string | null
+          source_event_id?: string
+          source_payload?: Json
+          source_url?: string | null
+          total_cast?: number | null
+          total_eligible?: number | null
+          updated_at?: string
+          vote_method?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_vote_events_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposal_vote_groups: {
+        Row: {
+          absent_count: number | null
+          abstain_count: number | null
+          against_count: number | null
+          created_at: string
+          event_id: string
+          for_count: number | null
+          group_name: string
+          group_type: string
+          id: string
+          proposal_id: string
+          source_group_id: string
+          source_payload: Json
+          updated_at: string
+        }
+        Insert: {
+          absent_count?: number | null
+          abstain_count?: number | null
+          against_count?: number | null
+          created_at?: string
+          event_id: string
+          for_count?: number | null
+          group_name: string
+          group_type: string
+          id?: string
+          proposal_id: string
+          source_group_id: string
+          source_payload?: Json
+          updated_at?: string
+        }
+        Update: {
+          absent_count?: number | null
+          abstain_count?: number | null
+          against_count?: number | null
+          created_at?: string
+          event_id?: string
+          for_count?: number | null
+          group_name?: string
+          group_type?: string
+          id?: string
+          proposal_id?: string
+          source_group_id?: string
+          source_payload?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_vote_groups_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_vote_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_vote_groups_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposal_vote_records: {
+        Row: {
+          confidence: number | null
+          created_at: string
+          event_id: string
+          id: string
+          party: string | null
+          politician_id: string | null
+          proposal_id: string
+          source_payload: Json
+          source_record_id: string
+          updated_at: string
+          vote_position: string
+          voter_name: string
+        }
+        Insert: {
+          confidence?: number | null
+          created_at?: string
+          event_id: string
+          id?: string
+          party?: string | null
+          politician_id?: string | null
+          proposal_id: string
+          source_payload?: Json
+          source_record_id: string
+          updated_at?: string
+          vote_position: string
+          voter_name: string
+        }
+        Update: {
+          confidence?: number | null
+          created_at?: string
+          event_id?: string
+          id?: string
+          party?: string | null
+          politician_id?: string | null
+          proposal_id?: string
+          source_payload?: Json
+          source_record_id?: string
+          updated_at?: string
+          vote_position?: string
+          voter_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_vote_records_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_vote_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_vote_records_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "proposal_vote_records_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_vote_records_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politicians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_vote_records_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       proposals: {
         Row: {
           affected_laws: string[] | null
@@ -1044,206 +2118,278 @@ export type Database = {
           },
         ]
       }
-      proposal_vote_events: {
+      public_affiliations: {
         Row: {
-          id: string
-          proposal_id: string
-          source_event_id: string
-          chamber: string | null
-          vote_method: string | null
-          happened_at: string | null
-          result: string | null
-          for_count: number | null
-          against_count: number | null
-          abstain_count: number | null
-          absent_count: number | null
-          total_eligible: number | null
-          total_cast: number | null
-          quorum_required: number | null
-          quorum_reached: boolean | null
-          source_url: string | null
-          source_payload: Json
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          proposal_id: string
-          source_event_id: string
-          chamber?: string | null
-          vote_method?: string | null
-          happened_at?: string | null
-          result?: string | null
-          for_count?: number | null
-          against_count?: number | null
-          abstain_count?: number | null
-          absent_count?: number | null
-          total_eligible?: number | null
-          total_cast?: number | null
-          quorum_required?: number | null
-          quorum_reached?: boolean | null
-          source_url?: string | null
-          source_payload?: Json
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          proposal_id?: string
-          source_event_id?: string
-          chamber?: string | null
-          vote_method?: string | null
-          happened_at?: string | null
-          result?: string | null
-          for_count?: number | null
-          against_count?: number | null
-          abstain_count?: number | null
-          absent_count?: number | null
-          total_eligible?: number | null
-          total_cast?: number | null
-          quorum_required?: number | null
-          quorum_reached?: boolean | null
-          source_url?: string | null
-          source_payload?: Json
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "proposal_vote_events_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      proposal_vote_groups: {
-        Row: {
-          id: string
-          proposal_id: string
-          event_id: string
-          source_group_id: string
-          group_type: string
-          group_name: string
-          for_count: number | null
-          against_count: number | null
-          abstain_count: number | null
-          absent_count: number | null
-          source_payload: Json
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          proposal_id: string
-          event_id: string
-          source_group_id: string
-          group_type: string
-          group_name: string
-          for_count?: number | null
-          against_count?: number | null
-          abstain_count?: number | null
-          absent_count?: number | null
-          source_payload?: Json
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          proposal_id?: string
-          event_id?: string
-          source_group_id?: string
-          group_type?: string
-          group_name?: string
-          for_count?: number | null
-          against_count?: number | null
-          abstain_count?: number | null
-          absent_count?: number | null
-          source_payload?: Json
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "proposal_vote_groups_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "proposal_vote_events"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "proposal_vote_groups_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      proposal_vote_records: {
-        Row: {
-          id: string
-          proposal_id: string
-          event_id: string
-          source_record_id: string
-          politician_id: string | null
-          voter_name: string
-          party: string | null
-          vote_position: string
+          affiliation_actor_id: string | null
+          affiliation_entity_id: string | null
+          affiliation_label: string
+          affiliation_type: string
+          claim_text: string | null
           confidence: number | null
-          source_payload: Json
+          content_hash: string
           created_at: string
+          data_source: string
+          fetched_at: string
+          id: string
+          raw_data: Json
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source_title: string | null
+          source_url: string
+          subject_actor_id: string | null
+          subject_politician_id: string | null
+          trust_level: number | null
           updated_at: string
+          visible: boolean
         }
         Insert: {
-          id?: string
-          proposal_id: string
-          event_id: string
-          source_record_id: string
-          politician_id?: string | null
-          voter_name: string
-          party?: string | null
-          vote_position: string
+          affiliation_actor_id?: string | null
+          affiliation_entity_id?: string | null
+          affiliation_label: string
+          affiliation_type: string
+          claim_text?: string | null
           confidence?: number | null
-          source_payload?: Json
+          content_hash?: string
           created_at?: string
+          data_source: string
+          fetched_at?: string
+          id?: string
+          raw_data?: Json
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_title?: string | null
+          source_url: string
+          subject_actor_id?: string | null
+          subject_politician_id?: string | null
+          trust_level?: number | null
           updated_at?: string
+          visible?: boolean
         }
         Update: {
-          id?: string
-          proposal_id?: string
-          event_id?: string
-          source_record_id?: string
-          politician_id?: string | null
-          voter_name?: string
-          party?: string | null
-          vote_position?: string
+          affiliation_actor_id?: string | null
+          affiliation_entity_id?: string | null
+          affiliation_label?: string
+          affiliation_type?: string
+          claim_text?: string | null
           confidence?: number | null
-          source_payload?: Json
+          content_hash?: string
           created_at?: string
+          data_source?: string
+          fetched_at?: string
+          id?: string
+          raw_data?: Json
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_title?: string | null
+          source_url?: string
+          subject_actor_id?: string | null
+          subject_politician_id?: string | null
+          trust_level?: number | null
           updated_at?: string
+          visible?: boolean
         }
         Relationships: [
           {
-            foreignKeyName: "proposal_vote_records_event_id_fkey"
-            columns: ["event_id"]
+            foreignKeyName: "public_affiliations_affiliation_actor_id_fkey"
+            columns: ["affiliation_actor_id"]
             isOneToOne: false
-            referencedRelation: "proposal_vote_events"
+            referencedRelation: "influence_actors"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "proposal_vote_records_politician_id_fkey"
-            columns: ["politician_id"]
+            foreignKeyName: "public_affiliations_affiliation_entity_id_fkey"
+            columns: ["affiliation_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_affiliations_subject_actor_id_fkey"
+            columns: ["subject_actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_affiliations_subject_politician_id_fkey"
+            columns: ["subject_politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "public_affiliations_subject_politician_id_fkey"
+            columns: ["subject_politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_affiliations_subject_politician_id_fkey"
+            columns: ["subject_politician_id"]
             isOneToOne: false
             referencedRelation: "politicians"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      public_office_compensation: {
+        Row: {
+          amount: number
+          annual_amount: number
+          annual_amount_eur: number | null
+          chamber_id: string | null
+          country_code: string
+          country_name: string
+          created_at: string
+          currency: string
+          date_to: string | null
+          effective_date: string
+          id: string
+          jurisdiction: string
+          notes: string | null
+          office_title: string
+          office_type: string
+          period: string
+          raw_data: Json
+          role_patterns: string[]
+          source_label: string
+          source_type: string
+          source_url: string
+          trust_level: number
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          amount: number
+          annual_amount: number
+          annual_amount_eur?: number | null
+          chamber_id?: string | null
+          country_code: string
+          country_name: string
+          created_at?: string
+          currency: string
+          date_to?: string | null
+          effective_date: string
+          id?: string
+          jurisdiction?: string
+          notes?: string | null
+          office_title: string
+          office_type: string
+          period?: string
+          raw_data?: Json
+          role_patterns?: string[]
+          source_label: string
+          source_type?: string
+          source_url: string
+          trust_level?: number
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          amount?: number
+          annual_amount?: number
+          annual_amount_eur?: number | null
+          chamber_id?: string | null
+          country_code?: string
+          country_name?: string
+          created_at?: string
+          currency?: string
+          date_to?: string | null
+          effective_date?: string
+          id?: string
+          jurisdiction?: string
+          notes?: string | null
+          office_title?: string
+          office_type?: string
+          period?: string
+          raw_data?: Json
+          role_patterns?: string[]
+          source_label?: string
+          source_type?: string
+          source_url?: string
+          trust_level?: number
+          updated_at?: string
+          year?: number
+        }
+        Relationships: []
+      }
+      raw_news_articles: {
+        Row: {
+          body_content_hash: string | null
+          body_fetched_at: string | null
+          body_license_note: string | null
+          body_text: string | null
+          candidate_entity_ids: string[]
+          candidate_politician_ids: string[]
+          fetched_at: string
+          id: string
+          language: string | null
+          outlet_country: string | null
+          outlet_id: string
+          outlet_tier: number
+          processed_at: string | null
+          processing_error: string | null
+          published_at: string | null
+          raw_payload: Json
+          source_id: string | null
+          summary: string | null
+          title: string
+          url: string
+        }
+        Insert: {
+          body_content_hash?: string | null
+          body_fetched_at?: string | null
+          body_license_note?: string | null
+          body_text?: string | null
+          candidate_entity_ids?: string[]
+          candidate_politician_ids?: string[]
+          fetched_at?: string
+          id?: string
+          language?: string | null
+          outlet_country?: string | null
+          outlet_id: string
+          outlet_tier?: number
+          processed_at?: string | null
+          processing_error?: string | null
+          published_at?: string | null
+          raw_payload?: Json
+          source_id?: string | null
+          summary?: string | null
+          title: string
+          url: string
+        }
+        Update: {
+          body_content_hash?: string | null
+          body_fetched_at?: string | null
+          body_license_note?: string | null
+          body_text?: string | null
+          candidate_entity_ids?: string[]
+          candidate_politician_ids?: string[]
+          fetched_at?: string
+          id?: string
+          language?: string | null
+          outlet_country?: string | null
+          outlet_id?: string
+          outlet_tier?: number
+          processed_at?: string | null
+          processing_error?: string | null
+          published_at?: string | null
+          raw_payload?: Json
+          source_id?: string | null
+          summary?: string | null
+          title?: string
+          url?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "proposal_vote_records_proposal_id_fkey"
-            columns: ["proposal_id"]
+            foreignKeyName: "raw_news_articles_source_id_fkey"
+            columns: ["source_id"]
             isOneToOne: false
-            referencedRelation: "proposals"
+            referencedRelation: "sources"
             referencedColumns: ["id"]
           },
         ]
@@ -1299,6 +2445,20 @@ export type Database = {
             foreignKeyName: "raw_tweets_politician_id_fkey"
             columns: ["politician_id"]
             isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "raw_tweets_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "raw_tweets_politician_id_fkey"
+            columns: ["politician_id"]
+            isOneToOne: false
             referencedRelation: "politicians"
             referencedColumns: ["id"]
           },
@@ -1311,6 +2471,7 @@ export type Database = {
           id: string
           object_id: string
           observed_at: string
+          pending_review: boolean
           predicate: string
           role: string | null
           source_url: string | null
@@ -1326,6 +2487,7 @@ export type Database = {
           id?: string
           object_id: string
           observed_at?: string
+          pending_review?: boolean
           predicate: string
           role?: string | null
           source_url?: string | null
@@ -1341,6 +2503,7 @@ export type Database = {
           id?: string
           object_id?: string
           observed_at?: string
+          pending_review?: boolean
           predicate?: string
           role?: string | null
           source_url?: string | null
@@ -1366,6 +2529,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      review_queue: {
+        Row: {
+          created_at: string
+          decision: string
+          id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_notes: string | null
+          target_id: string
+          target_table: string
+        }
+        Insert: {
+          created_at?: string
+          decision: string
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_notes?: string | null
+          target_id: string
+          target_table: string
+        }
+        Update: {
+          created_at?: string
+          decision?: string
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_notes?: string | null
+          target_id?: string
+          target_table?: string
+        }
+        Relationships: []
       }
       scrape_runs: {
         Row: {
@@ -1465,35 +2661,254 @@ export type Database = {
       }
     }
     Views: {
+      influence_registry_overview: {
+        Row: {
+          actors_total: number | null
+          clients_total: number | null
+          companies_total: number | null
+          contacts_total: number | null
+          filings_total: number | null
+          money_rows_total: number | null
+          recorded_amount_total: number | null
+        }
+        Relationships: []
+      }
+      politician_current_office_compensation: {
+        Row: {
+          amount: number | null
+          annual_amount: number | null
+          annual_amount_eur: number | null
+          chamber_id: string | null
+          country_code: string | null
+          country_name: string | null
+          created_at: string | null
+          currency: string | null
+          date_to: string | null
+          effective_date: string | null
+          id: string | null
+          jurisdiction: string | null
+          notes: string | null
+          office_title: string | null
+          office_type: string | null
+          period: string | null
+          politician_country_code: string | null
+          politician_id: string | null
+          politician_jurisdiction: string | null
+          politician_name: string | null
+          politician_role: string | null
+          raw_data: Json | null
+          role_patterns: string[] | null
+          source_label: string | null
+          source_type: string | null
+          source_url: string | null
+          trust_level: number | null
+          updated_at: string | null
+          year: number | null
+        }
+        Relationships: []
+      }
       politician_data_observatory_overview: {
         Row: {
           birth_year: number | null
-          country_code: string
-          country_name: string
+          country_code: string | null
+          country_name: string | null
           enriched_at: string | null
-          has_biography: boolean
-          has_photo: boolean
-          id: string
+          has_biography: boolean | null
+          has_photo: boolean | null
+          id: string | null
           jurisdiction: string | null
-          name: string
+          name: string | null
           party_abbreviation: string | null
           party_name: string | null
           role: string | null
           twitter_handle: string | null
           wikipedia_url: string | null
         }
+        Insert: {
+          birth_year?: number | null
+          country_code?: string | null
+          country_name?: string | null
+          enriched_at?: string | null
+          has_biography?: never
+          has_photo?: never
+          id?: string | null
+          jurisdiction?: string | null
+          name?: string | null
+          party_abbreviation?: string | null
+          party_name?: string | null
+          role?: string | null
+          twitter_handle?: string | null
+          wikipedia_url?: string | null
+        }
+        Update: {
+          birth_year?: number | null
+          country_code?: string | null
+          country_name?: string | null
+          enriched_at?: string | null
+          has_biography?: never
+          has_photo?: never
+          id?: string | null
+          jurisdiction?: string | null
+          name?: string | null
+          party_abbreviation?: string | null
+          party_name?: string | null
+          role?: string | null
+          twitter_handle?: string | null
+          wikipedia_url?: string | null
+        }
+        Relationships: []
+      }
+      public_affiliations_visible: {
+        Row: {
+          affiliation_actor_id: string | null
+          affiliation_entity_id: string | null
+          affiliation_label: string | null
+          affiliation_type: string | null
+          claim_text: string | null
+          confidence: number | null
+          content_hash: string | null
+          created_at: string | null
+          data_source: string | null
+          fetched_at: string | null
+          id: string | null
+          raw_data: Json | null
+          review_status: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source_title: string | null
+          source_url: string | null
+          subject_actor_id: string | null
+          subject_politician_id: string | null
+          trust_level: number | null
+          updated_at: string | null
+          visible: boolean | null
+        }
+        Insert: {
+          affiliation_actor_id?: string | null
+          affiliation_entity_id?: string | null
+          affiliation_label?: string | null
+          affiliation_type?: string | null
+          claim_text?: string | null
+          confidence?: number | null
+          content_hash?: string | null
+          created_at?: string | null
+          data_source?: string | null
+          fetched_at?: string | null
+          id?: string | null
+          raw_data?: Json | null
+          review_status?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_title?: string | null
+          source_url?: string | null
+          subject_actor_id?: string | null
+          subject_politician_id?: string | null
+          trust_level?: number | null
+          updated_at?: string | null
+          visible?: boolean | null
+        }
+        Update: {
+          affiliation_actor_id?: string | null
+          affiliation_entity_id?: string | null
+          affiliation_label?: string | null
+          affiliation_type?: string | null
+          claim_text?: string | null
+          confidence?: number | null
+          content_hash?: string | null
+          created_at?: string | null
+          data_source?: string | null
+          fetched_at?: string | null
+          id?: string | null
+          raw_data?: Json | null
+          review_status?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_title?: string | null
+          source_url?: string | null
+          subject_actor_id?: string | null
+          subject_politician_id?: string | null
+          trust_level?: number | null
+          updated_at?: string | null
+          visible?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_affiliations_affiliation_actor_id_fkey"
+            columns: ["affiliation_actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_affiliations_affiliation_entity_id_fkey"
+            columns: ["affiliation_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_affiliations_subject_actor_id_fkey"
+            columns: ["subject_actor_id"]
+            isOneToOne: false
+            referencedRelation: "influence_actors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_affiliations_subject_politician_id_fkey"
+            columns: ["subject_politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_current_office_compensation"
+            referencedColumns: ["politician_id"]
+          },
+          {
+            foreignKeyName: "public_affiliations_subject_politician_id_fkey"
+            columns: ["subject_politician_id"]
+            isOneToOne: false
+            referencedRelation: "politician_data_observatory_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_affiliations_subject_politician_id_fkey"
+            columns: ["subject_politician_id"]
+            isOneToOne: false
+            referencedRelation: "politicians"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      public_current_office_compensation: {
+        Row: {
+          amount: number | null
+          annual_amount: number | null
+          annual_amount_eur: number | null
+          chamber_id: string | null
+          country_code: string | null
+          country_name: string | null
+          created_at: string | null
+          currency: string | null
+          date_to: string | null
+          effective_date: string | null
+          id: string | null
+          jurisdiction: string | null
+          notes: string | null
+          office_title: string | null
+          office_type: string | null
+          period: string | null
+          raw_data: Json | null
+          role_patterns: string[] | null
+          source_label: string | null
+          source_type: string | null
+          source_url: string | null
+          trust_level: number | null
+          updated_at: string | null
+          year: number | null
+        }
         Relationships: []
       }
     }
     Functions: {
-      get_political_event_stats: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      get_proposal_stats: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
+      get_political_event_stats: { Args: never; Returns: Json }
+      get_proposal_stats: { Args: never; Returns: Json }
       increment_total_records: {
         Args: {
           p_delta: number
@@ -1525,6 +2940,42 @@ export type Database = {
         | "llm_extraction"
         | "opencorporates"
         | "transparency_international"
+        | "parlamento_pt"
+        | "congreso_es"
+        | "oireachtas"
+        | "sejm"
+        | "riksdag"
+        | "tweedekamer"
+        | "assemblee_nationale"
+        | "bundestag_dip"
+        | "folketinget"
+        | "riigikogu"
+        | "parlament_at"
+        | "eduskunta"
+        | "dz_rs"
+        | "parliament_bg"
+        | "chd_lu"
+        | "lachambre_be"
+        | "psp_cz"
+        | "senato_ddl"
+        | "saeima_lv"
+        | "senat_ro"
+        | "sabor_hr"
+        | "eseimas_lt"
+        | "hellenic_parliament"
+        | "nrsr_sk"
+        | "camera_atti"
+        | "cyprus_budget_archive"
+        | "hungary_budget_archive"
+        | "malta_budget_archive"
+        | "us_lda"
+        | "us_fara"
+        | "eu_transparency_register"
+        | "opensanctions"
+        | "wikidata_affiliation"
+        | "curated_influence_media"
+        | "tier1_news"
+        | "wikidata_roster"
       political_event_type:
         | "vote"
         | "speech"
@@ -1697,6 +3148,42 @@ export const Constants = {
         "llm_extraction",
         "opencorporates",
         "transparency_international",
+        "parlamento_pt",
+        "congreso_es",
+        "oireachtas",
+        "sejm",
+        "riksdag",
+        "tweedekamer",
+        "assemblee_nationale",
+        "bundestag_dip",
+        "folketinget",
+        "riigikogu",
+        "parlament_at",
+        "eduskunta",
+        "dz_rs",
+        "parliament_bg",
+        "chd_lu",
+        "lachambre_be",
+        "psp_cz",
+        "senato_ddl",
+        "saeima_lv",
+        "senat_ro",
+        "sabor_hr",
+        "eseimas_lt",
+        "hellenic_parliament",
+        "nrsr_sk",
+        "camera_atti",
+        "cyprus_budget_archive",
+        "hungary_budget_archive",
+        "malta_budget_archive",
+        "us_lda",
+        "us_fara",
+        "eu_transparency_register",
+        "opensanctions",
+        "wikidata_affiliation",
+        "curated_influence_media",
+        "tier1_news",
+        "wikidata_roster",
       ],
       political_event_type: [
         "vote",

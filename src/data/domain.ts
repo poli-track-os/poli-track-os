@@ -34,6 +34,7 @@ export interface ActorEvent {
     | 'twitter'
     | 'official_record'
     | 'news'
+    | 'tier1_news'
     | 'financial_filing'
     | 'parliamentary_record'
     | 'court_filing'
@@ -43,6 +44,12 @@ export interface ActorEvent {
   entities?: string[];
   /** 1 = official primary, 2 = authoritative secondary, 3 = derived/heuristic, 4 = low-confidence. */
   trustLevel?: number;
+  /** Outlet display name (e.g. "Reuters", "Le Monde") when source is tier1_news. */
+  outletName?: string;
+  /** 0–1 model confidence when this row was produced by an LLM extractor. */
+  extractionConfidence?: number;
+  /** Model that produced the row (e.g. "claude-haiku-4-5-20251001"). */
+  extractionModel?: string;
 }
 
 export interface ChangeLogEntry {
@@ -126,6 +133,7 @@ export const sourceLabels: Record<NonNullable<ActorEvent['source']>, string> = {
   twitter: 'X',
   official_record: 'OFFICIAL',
   news: 'NEWS',
+  tier1_news: 'TIER-1 NEWS',
   financial_filing: 'FILING',
   parliamentary_record: 'PARLIAMENT',
   court_filing: 'COURT',
@@ -136,6 +144,7 @@ export const sourceColors: Record<NonNullable<ActorEvent['source']>, string> = {
   twitter: 'bg-sky-500/20 text-sky-700 dark:text-sky-300',
   official_record: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300',
   news: 'bg-amber-500/20 text-amber-700 dark:text-amber-300',
+  tier1_news: 'bg-orange-500/20 text-orange-700 dark:text-orange-300',
   financial_filing: 'bg-green-500/20 text-green-700 dark:text-green-300',
   parliamentary_record: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
   court_filing: 'bg-red-500/20 text-red-700 dark:text-red-300',

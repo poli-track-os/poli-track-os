@@ -61,6 +61,8 @@ export function mapPoliticianToActor(p: Politician): Actor {
 }
 
 export function mapEventToActorEvent(e: PoliticalEvent): ActorEvent {
+  const raw = (e.raw_data ?? null) as Record<string, unknown> | null;
+  const outletId = typeof raw?.outlet_id === 'string' ? (raw.outlet_id as string) : undefined;
   return {
     id: e.id,
     actorId: e.politician_id,
@@ -79,7 +81,36 @@ export function mapEventToActorEvent(e: PoliticalEvent): ActorEvent {
     sentiment: e.sentiment as ActorEvent['sentiment'] | undefined,
     entities: e.entities || undefined,
     trustLevel: e.trust_level ?? undefined,
+    outletName: outletId ? outletDisplayName(outletId) : undefined,
+    extractionConfidence: typeof e.extraction_confidence === 'number' ? e.extraction_confidence : undefined,
+    extractionModel: e.extraction_model ?? undefined,
   };
+}
+
+// Best-effort outlet display name lookup. Kept in sync with
+// data/source-catalog/news-outlets-tier1.json — when an outlet is added
+// there it should also be added here so the timeline can label it
+// without needing a join.
+const OUTLET_DISPLAY: Record<string, string> = {
+  reuters: 'Reuters', ap: 'Associated Press', afp: 'Agence France-Presse',
+  bbc: 'BBC News', guardian: 'The Guardian', ft: 'Financial Times',
+  economist: 'The Economist', nyt: 'The New York Times',
+  wapo: 'The Washington Post', wsj: 'The Wall Street Journal', npr: 'NPR',
+  politico_eu: 'Politico Europe', euobserver: 'EUobserver',
+  lemonde: 'Le Monde', france24: 'France 24',
+  sueddeutsche: 'Süddeutsche Zeitung', spiegel: 'Der Spiegel', dw: 'Deutsche Welle',
+  repubblica: 'La Repubblica', elpais: 'El País', nrc: 'NRC Handelsblad',
+  publico_pt: 'Público (Portugal)',
+  haaretz: 'Haaretz', timesofisrael: 'The Times of Israel',
+  meduza: 'Meduza', novaya_europe: 'Novaya Gazeta Europe',
+  scmp: 'South China Morning Post', hkfp: 'Hong Kong Free Press',
+  japantimes: 'The Japan Times', nhk_world: 'NHK World',
+  thehindu: 'The Hindu', indianexpress: 'The Indian Express',
+  folha: 'Folha de São Paulo', globo_g1: 'G1 (Globo)',
+};
+
+function outletDisplayName(outletId: string): string {
+  return OUTLET_DISPLAY[outletId] || outletId;
 }
 
 export function usePoliticians() {

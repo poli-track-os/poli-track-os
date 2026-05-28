@@ -169,10 +169,27 @@ const ActorTimeline = ({ events }: Props) => {
               )}
 
               {/* Source handle + evidence */}
-              <div className="mt-2 flex items-center gap-2 font-mono text-xs text-muted-foreground">
+              <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground">
                 <span>{event.evidenceCount} evidence{event.evidenceCount !== 1 ? 's' : ''}</span>
+                {event.outletName && (
+                  <span className="text-orange-700 dark:text-orange-400">{event.outletName}</span>
+                )}
                 {event.sourceHandle && (
                   <span className="text-sky-600 dark:text-sky-400">{event.sourceHandle}</span>
+                )}
+                {typeof event.extractionConfidence === 'number' && (
+                  <span
+                    title={`Model: ${event.extractionModel || 'unknown'} · confidence ${event.extractionConfidence.toFixed(2)}`}
+                    className={`px-1 py-0.5 rounded text-[10px] ${
+                      event.extractionConfidence >= 0.85
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                        : event.extractionConfidence >= 0.7
+                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                          : 'bg-red-500/10 text-red-700 dark:text-red-400'
+                    }`}
+                  >
+                    LLM {Math.round(event.extractionConfidence * 100)}%
+                  </span>
                 )}
                 {event.sourceUrl && (
                   <a
