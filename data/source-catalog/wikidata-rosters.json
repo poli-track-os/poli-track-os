@@ -83,15 +83,15 @@
       "country_name": "China",
       "language": "zh",
       "enabled": true,
-      "expected_member_count_floor": 7,
+      "expected_member_count_floor": 20,
       "chambers": [
         {
-          "name": "Politburo Standing Committee of the Chinese Communist Party (20th)",
-          "position_qid": "Q42327067",
+          "name": "Politburo of the Chinese Communist Party (20th)",
+          "position_qid": "Q20046316",
           "min_start_date": "2022-10-23",
-          "role_label": "Member of the Politburo Standing Committee",
+          "role_label": "Member of the Politburo of the CCP",
           "jurisdiction": "federal",
-          "note": "We deliberately start with the Politburo Standing Committee (~7 people, the apex of CCP leadership) rather than the broader NPC (~2980 deputies) because NPC coverage on Wikidata is extremely uneven."
+          "note": "Broader than the Politburo Standing Committee; still gives high-signal CCP leadership coverage (~25-36 members)."
         }
       ]
     },
@@ -172,14 +172,15 @@
       "country_name": "Australia",
       "language": "en",
       "enabled": true,
-      "expected_member_count_floor": 100,
+      "expected_member_count_floor": 130,
       "chambers": [
         {
           "name": "Australian House of Representatives",
           "position_qid": "Q18912794",
-          "min_start_date": "2025-05-01",
+          "min_start_date": "1990-01-01",
           "role_label": "Member of the Australian House of Representatives",
-          "jurisdiction": "federal"
+          "jurisdiction": "federal",
+          "note": "Filter relaxed: AU House membership records use end-date qualifiers reliably, so no-past-end-time alone catches all 151 currently-serving members."
         },
         {
           "name": "Australian Senate",

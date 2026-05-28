@@ -23,7 +23,11 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const USER_AGENT = 'poli-track-os wikidata-roster-sync (+https://github.com/poli-track-os/poli-track-os)';
 const SPARQL_URL = 'https://query.wikidata.org/sparql';
-const QUERY_TIMEOUT_MS = 60000;
+// Wikidata's hard SPARQL ceiling is 60s server-side; if a query exceeds
+// that the endpoint returns either a TimeoutException or, more commonly,
+// an empty result. Set client timeout above the server ceiling and rely
+// on Wikidata's own bound to free the connection.
+const QUERY_TIMEOUT_MS = 90000;
 
 interface Chamber {
   name: string;
