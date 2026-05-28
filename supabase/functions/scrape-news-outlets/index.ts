@@ -141,7 +141,6 @@ async function processOutlet(
     summary.articles_fetched += items.length;
 
     for (const item of items) {
-      const candidates = pickCandidatePoliticians(item.title, item.summary, outlet.country, politicians);
       const articleUrl = item.url;
       const sourceId = await upsertSource(supabase, articleUrl, item.title, outlet.publisher, item.publishedAt, dryRun);
 
@@ -160,6 +159,9 @@ async function processOutlet(
           bodyHash = await sha256Hex(bodyText);
         }
       }
+
+      // Match after body fetch so the matcher can scan the body too.
+      const candidates = pickCandidatePoliticians(item.title, item.summary, outlet.country, politicians, bodyText);
 
       const inserted = await insertRawArticle(supabase, {
         outletId: outlet.id,

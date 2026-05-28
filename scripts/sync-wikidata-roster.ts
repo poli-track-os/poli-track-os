@@ -28,6 +28,11 @@ const QUERY_TIMEOUT_MS = 60000;
 interface Chamber {
   name: string;
   position_qid: string;
+  /** Optional parliamentary-term qualifier (pq:P2937 = ?). When present,
+   * filter the P39 statements to only those whose term equals this QID.
+   * Most accurate filter for currently-serving members; not all countries
+   * have term qualifiers populated on Wikidata. */
+  parliamentary_term_qid?: string;
   min_start_date: string;
   role_label: string;
   jurisdiction: string;
@@ -120,8 +125,12 @@ interface MemberRow {
   name: string;
   party_name: string | null;
   party_qid: string | null;
+  party_abbreviation: string | null;
   start_time: string | null;
   birth_year: number | null;
+  twitter_handle: string | null;
+  image_url: string | null;
+  wikipedia_url: string | null;
 }
 
 async function querySparql(sparql: string): Promise<unknown> {
@@ -145,13 +154,30 @@ function buildQuery(chamber: Chamber, language: string): string {
   //
   // We deliberately filter on start_time as the primary signal because
   // Wikidata is incomplete on end-time qualifiers for historical members.
+  //
+  // Also pulls (best-effort): party label + abbreviation, birth year,
+  // Twitter handle (P2002), image (P18), and the English Wikipedia
+  // article URL via the sitelinks service.
+  // When parliamentary_term_qid is set, that's the strongest filter
+  // (Wikidata's own assertion that this is current-term membership).
+  // When it's absent we fall back to a loose "started after X AND no past
+  // end-time" filter, with start_time OPTIONAL so rosters with missing
+  // start qualifiers still return rows.
+  const termFilter = chamber.parliamentary_term_qid
+    ? `?statement pq:P2937 wd:${chamber.parliamentary_term_qid} .`
+    : '';
+  const startFilter = chamber.parliamentary_term_qid
+    ? `OPTIONAL { ?statement pq:P580 ?startTime . }`
+    : `OPTIONAL { ?statement pq:P580 ?startTime . }
+       FILTER (!BOUND(?startTime) || ?startTime >= "${chamber.min_start_date}T00:00:00Z"^^xsd:dateTime)`;
   return `
-    SELECT ?person ?personLabel ?partyQid ?partyLabel ?startTime ?birthYear WHERE {
+    SELECT ?person ?personLabel ?partyQid ?partyLabel ?partyAbbrev
+           ?startTime ?birthYear ?twitter ?image ?article WHERE {
       ?person wdt:P31 wd:Q5 ;
               p:P39 ?statement .
       ?statement ps:P39 wd:${chamber.position_qid} .
-      ?statement pq:P580 ?startTime .
-      FILTER (?startTime >= "${chamber.min_start_date}T00:00:00Z"^^xsd:dateTime)
+      ${termFilter}
+      ${startFilter}
       FILTER NOT EXISTS {
         ?statement pq:P582 ?endTime .
         FILTER (?endTime < NOW())
@@ -163,10 +189,17 @@ function buildQuery(chamber: Chamber, language: string): string {
           ?partyStmt pq:P582 ?partyEnd .
           FILTER (?partyEnd < NOW())
         }
+        OPTIONAL { ?partyQid wdt:P1813 ?partyAbbrev . }
       }
       OPTIONAL {
         ?person wdt:P569 ?birthDate .
         BIND (YEAR(?birthDate) AS ?birthYear)
+      }
+      OPTIONAL { ?person wdt:P2002 ?twitter . }
+      OPTIONAL { ?person wdt:P18 ?image . }
+      OPTIONAL {
+        ?article schema:about ?person ;
+                 schema:isPartOf <https://en.wikipedia.org/> .
       }
       SERVICE wikibase:label { bd:serviceParam wikibase:language "${language},en". }
     }
@@ -188,14 +221,24 @@ function parseMembers(json: unknown): MemberRow[] {
       name: r['personLabel']?.value || qid,
       party_name: r['partyLabel']?.value || null,
       party_qid: r['partyQid']?.value?.split('/').pop() || null,
+      party_abbreviation: r['partyAbbrev']?.value || null,
       start_time: r['startTime']?.value || null,
       birth_year: r['birthYear']?.value ? parseInt(r['birthYear'].value, 10) : null,
+      twitter_handle: r['twitter']?.value || null,
+      image_url: r['image']?.value || null,
+      wikipedia_url: r['article']?.value || null,
     };
     // Prefer latest start_time if duplicate rows.
     const start = r['startTime']?.value;
     if (start && (!row.start_time || start > row.start_time)) {
       row.start_time = start;
     }
+    // Fill in optional fields if existing row is missing them.
+    if (!row.party_name && r['partyLabel']?.value) row.party_name = r['partyLabel'].value;
+    if (!row.party_abbreviation && r['partyAbbrev']?.value) row.party_abbreviation = r['partyAbbrev'].value;
+    if (!row.twitter_handle && r['twitter']?.value) row.twitter_handle = r['twitter'].value;
+    if (!row.image_url && r['image']?.value) row.image_url = r['image'].value;
+    if (!row.wikipedia_url && r['article']?.value) row.wikipedia_url = r['article'].value;
     byQid.set(qid, row);
   }
   return Array.from(byQid.values());
@@ -243,13 +286,18 @@ async function upsertMember(
   const externalId = `wikidata:${member.qid}`;
   const sourceUrl = `https://www.wikidata.org/wiki/${member.qid}`;
 
-  // Look up by external_id (UNIQUE on politicians? Not enforced — use upsert via .upsert on external_id)
   const { data: existing } = await supabase
     .from('politicians')
-    .select('id, name, party_name, party_abbreviation')
+    .select('id, name, party_name, party_abbreviation, twitter_handle, photo_url, wikipedia_url')
     .eq('external_id', externalId)
     .limit(1)
     .maybeSingle();
+
+  // Normalize Twitter handle to a leading-@ form like the rest of the
+  // app expects.
+  const twitter = member.twitter_handle
+    ? (member.twitter_handle.startsWith('@') ? member.twitter_handle : `@${member.twitter_handle}`)
+    : null;
 
   const row = {
     external_id: externalId,
@@ -257,11 +305,14 @@ async function upsertMember(
     country_code: country.country_code,
     country_name: country.country_name,
     party_name: member.party_name,
-    party_abbreviation: null as string | null,
+    party_abbreviation: member.party_abbreviation,
     role: chamber.role_label,
     jurisdiction: chamber.jurisdiction,
     in_office_since: member.start_time ? member.start_time.slice(0, 10) : null,
     birth_year: member.birth_year,
+    twitter_handle: twitter,
+    photo_url: member.image_url,
+    wikipedia_url: member.wikipedia_url,
     data_source: 'wikidata_roster' as const,
     source_url: sourceUrl,
   };
@@ -274,9 +325,14 @@ async function upsertMember(
     }
     return 'created';
   }
-  // Only update mutable fields; don't overwrite better data from a national-roster source.
+  // Backfill any missing fields from the new payload, never overwrite
+  // existing better data from a national-roster source.
   const updates: Record<string, unknown> = { };
   if (!existing.party_name && member.party_name) updates.party_name = member.party_name;
+  if (!existing.party_abbreviation && member.party_abbreviation) updates.party_abbreviation = member.party_abbreviation;
+  if (!existing.twitter_handle && twitter) updates.twitter_handle = twitter;
+  if (!existing.photo_url && member.image_url) updates.photo_url = member.image_url;
+  if (!existing.wikipedia_url && member.wikipedia_url) updates.wikipedia_url = member.wikipedia_url;
   if (Object.keys(updates).length === 0) return 'skipped';
   const { error } = await supabase
     .from('politicians')

@@ -100,7 +100,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "ft",
@@ -116,7 +116,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "economist",
@@ -133,7 +133,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "nyt",
@@ -150,7 +150,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "wapo",
@@ -166,7 +166,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "wsj",
@@ -182,7 +182,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "npr",
@@ -214,7 +214,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "euobserver",
@@ -230,7 +230,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "lemonde",
@@ -246,7 +246,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "france24",
@@ -262,7 +262,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "sueddeutsche",
@@ -278,7 +278,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "spiegel",
@@ -294,7 +294,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "dw",
@@ -326,7 +326,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "elpais",
@@ -342,7 +342,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "nrc",
@@ -358,7 +358,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "publico_pt",
@@ -374,7 +374,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "haaretz",
@@ -390,7 +390,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "timesofisrael",
@@ -406,7 +406,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "meduza",
@@ -422,7 +422,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "novaya_europe",
@@ -438,7 +438,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "scmp",
@@ -454,7 +454,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": true,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "hkfp",
@@ -470,7 +470,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "japantimes",
@@ -486,7 +486,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "nhk_world",
@@ -502,7 +502,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "thehindu",
@@ -518,7 +518,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "indianexpress",
@@ -534,7 +534,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "folha",
@@ -550,7 +550,7 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": false,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   },
   {
     "id": "globo_g1",
@@ -566,6 +566,6 @@ export const OUTLETS: Outlet[] = [
     ],
     "permit_body_storage": true,
     "consortium_corroboration_required": false,
-    "enabled": false
+    "enabled": true
   }
 ];

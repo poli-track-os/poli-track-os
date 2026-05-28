@@ -41,21 +41,26 @@ export function matchesPolitician(haystack: string, politicianTokens: string[]):
 
 /**
  * Pre-shortlist tracked politicians whose normalized full name appears in
- * the title+summary haystack. Requires AT LEAST first+last (>= 2 tokens)
- * to avoid surname-only collisions (e.g. "Smith").
+ * (title + summary + optional body). Requires AT LEAST first+last (>= 2
+ * tokens) to avoid surname-only collisions (e.g. "Smith").
  *
  * Disambiguates same-name multi-country collisions by preferring matches
  * whose `country_code` equals `outletCountry` when there is exactly one
  * such match. Otherwise returns all matches and lets the extractor decide
  * (or skip) downstream.
+ *
+ * Caps the haystack at 30k chars to keep regex work bounded on very long
+ * bodies (covers our 12k body-trim limit comfortably).
  */
 export function pickCandidatePoliticians(
   title: string,
   summary: string,
   outletCountry: string,
   politicians: PoliticianForMatch[],
+  body?: string | null,
 ): PoliticianForMatch[] {
-  const haystack = (title + ' ' + summary)
+  const raw = (title + ' ' + summary + ' ' + (body || '')).slice(0, 30000);
+  const haystack = raw
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase();

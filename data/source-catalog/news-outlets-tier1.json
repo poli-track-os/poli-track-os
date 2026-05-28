@@ -209,7 +209,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "ft",
@@ -245,7 +246,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Paywalled. RSS metadata only.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "economist",
@@ -280,7 +282,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Paywalled. RSS metadata only.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "nyt",
@@ -317,7 +320,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Paywalled. RSS metadata only.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "wapo",
@@ -353,7 +357,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Paywalled. RSS metadata only.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "wsj",
@@ -387,7 +392,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Paywalled. RSS metadata only.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "npr",
@@ -456,7 +462,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "euobserver",
@@ -489,7 +496,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "lemonde",
@@ -523,7 +531,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Paywalled. RSS metadata only.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "france24",
@@ -556,7 +565,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "sueddeutsche",
@@ -590,7 +600,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Paywalled. RSS metadata only.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "spiegel",
@@ -624,7 +635,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Paywalled. RSS metadata only.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "dw",
@@ -692,7 +704,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Partially paywalled. RSS metadata only by default.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "elpais",
@@ -726,7 +739,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Partially paywalled. RSS metadata only by default.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "nrc",
@@ -760,7 +774,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Paywalled. RSS metadata only.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "publico_pt",
@@ -793,7 +808,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "haaretz",
@@ -827,7 +843,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Paywalled. RSS metadata only.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "timesofisrael",
@@ -860,7 +877,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "meduza",
@@ -895,7 +913,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "novaya_europe",
@@ -928,7 +947,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "scmp",
@@ -963,7 +983,8 @@
       "consortium_corroboration_required": true,
       "consortium_corroboration_note": "China political coverage requires corroboration by at least one non-PRC-owned outlet.",
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "hkfp",
@@ -996,7 +1017,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "japantimes",
@@ -1030,7 +1052,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Partially paywalled. RSS metadata only by default.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "nhk_world",
@@ -1063,7 +1086,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "thehindu",
@@ -1096,7 +1120,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "indianexpress",
@@ -1129,7 +1154,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "folha",
@@ -1163,7 +1189,8 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": false,
       "permit_body_storage_note": "Partially paywalled. RSS metadata only by default.",
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     },
     {
       "id": "globo_g1",
@@ -1196,7 +1223,8 @@
       },
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
-      "enabled": false
+      "enabled": true,
+      "enablement_note": "Enabled 2026-05-28 (broader rollout). NewsGuard score capture is deferred (paywalled); RSF top-30 / Ad Fontes >=40 expected to hold for the country of publication. Operator owns formal score capture at first quarterly audit. Outlets behind a paywall have permit_body_storage=false; collector stores only RSS metadata for them."
     }
   ],
   "investigative_consortia": [
