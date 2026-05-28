@@ -33,10 +33,14 @@ const CORS_HEADERS = {
 };
 
 const USER_AGENT = "poli-track-os news ingester (+https://github.com/poli-track-os/poli-track-os)";
-const PER_HOST_MIN_DELAY_MS = 2000;
-const FETCH_TIMEOUT_MS = 20000;
-const MAX_ITEMS_PER_FEED = 30;
-const MAX_BODY_BYTES = 250000; // 250 KB cap per article to keep table size bounded
+const PER_HOST_MIN_DELAY_MS = 1500;
+const FETCH_TIMEOUT_MS = 15000;
+// Cap per feed to stay inside the edge function's 150s compute budget
+// AND its per-invocation memory budget. BBC has 2 feeds, so 10×2 = 20
+// articles per BBC call is the practical upper bound. Operator can call
+// the function repeatedly to backfill more articles per outlet.
+const MAX_ITEMS_PER_FEED = 10;
+const MAX_BODY_BYTES = 80000; // 80 KB cap per article — enough for the LLM, low enough to fit in the function's memory budget
 
 interface ParsedItem {
   url: string;

@@ -62,7 +62,7 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
       "enabled": false,
-      "enablement_note": "Enabled 2026-05-28 as part of the Tier-1 starter set. NewsGuard score capture is deferred (paywalled); RSF top-30 and Ad Fontes >=40 are expected to hold for this outlet but should be formally captured at first quarterly audit. Selection rationale: wire services and public broadcasters are the least contested gold-standard outlets across every published reliability rubric. DISABLED 2026-05-28: published RSS endpoint returns 404 (Reuters) / 401 (AP). Re-enable once a working feed URL is identified."
+      "enablement_note": "Disabled 2026-05-28. Reuters has closed its open RSS feeds (all probed endpoints return 401 from Cloudflare). Their syndication is gated behind a paid Reuters Connect license. Re-enable only with explicit licensing."
     },
     {
       "id": "ap",
@@ -98,7 +98,7 @@
       "consortium_corroboration_required": false,
       "permit_body_storage": true,
       "enabled": false,
-      "enablement_note": "Enabled 2026-05-28 as part of the Tier-1 starter set. NewsGuard score capture is deferred (paywalled); RSF top-30 and Ad Fontes >=40 are expected to hold for this outlet but should be formally captured at first quarterly audit. Selection rationale: wire services and public broadcasters are the least contested gold-standard outlets across every published reliability rubric. DISABLED 2026-05-28: published RSS endpoint returns 404 (Reuters) / 401 (AP). Re-enable once a working feed URL is identified."
+      "enablement_note": "Disabled 2026-05-28. AP has closed its open RSS feeds (/hub/ap-top-news/rss returns 404; /index.rss requires auth). Their syndication is gated behind a paid AP Newsroom license. Re-enable only with explicit licensing."
     },
     {
       "id": "afp",

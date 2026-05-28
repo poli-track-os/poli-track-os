@@ -32,8 +32,10 @@ describe('normalizeNameToTokens', () => {
     expect(normalizeNameToTokens('Karl Müller')).toEqual(['KARL', 'MULLER']);
     expect(normalizeNameToTokens('Émilie Côté')).toEqual(['EMILIE', 'COTE']);
   });
-  it('drops short tokens (< 3 chars)', () => {
+  it('drops short tokens (< 4 chars)', () => {
     expect(normalizeNameToTokens('A J Brown')).toEqual(['BROWN']);
+    // KIM is 3 chars; floor raised from 3 to 4 to reduce false positives.
+    expect(normalizeNameToTokens('Young Kim')).toEqual(['YOUNG']);
   });
   it('returns empty for noise-only names', () => {
     expect(normalizeNameToTokens('---')).toEqual([]);
@@ -85,6 +87,42 @@ describe('pickCandidatePoliticians', () => {
   it('looks at the summary as well as the title', () => {
     const hits = pickCandidatePoliticians('Election results', 'Jane Example wins primary', 'US', [ja]);
     expect(hits.map((p) => p.id)).toEqual(['p-ja']);
+  });
+});
+
+describe('pickCandidatePoliticians — false-positive guards', () => {
+  it('skips politicians whose tokens are all on the common-words denylist', () => {
+    const denylisted: PoliticianForMatch = {
+      id: 'p-d', name: 'Mark Short', country_code: 'US', tokens: ['MARK', 'SHORT'],
+    };
+    // 'MARK' and 'SHORT' both appear in the body, but both are common
+    // words — the politician is skipped entirely.
+    const hits = pickCandidatePoliticians(
+      'Senate roll call',
+      '',
+      'US',
+      [denylisted],
+      'The bill was short, the mark was clearly missed.',
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it('body match requires the proximity check (tokens within 120 chars)', () => {
+    const p: PoliticianForMatch = {
+      id: 'p-y', name: 'Yvonne Carney', country_code: 'CA', tokens: ['YVONNE', 'CARNEY'],
+    };
+    const farApart = 'YVONNE was here. ' + 'x'.repeat(300) + ' Then CARNEY appeared.';
+    const close = 'YVONNE and CARNEY shook hands.';
+    expect(pickCandidatePoliticians('Generic title', '', 'CA', [p], farApart)).toEqual([]);
+    expect(pickCandidatePoliticians('Generic title', '', 'CA', [p], close)).toHaveLength(1);
+  });
+
+  it('title+summary match still passes without proximity check', () => {
+    const p: PoliticianForMatch = {
+      id: 'p-m', name: 'Mark Carney', country_code: 'CA', tokens: ['MARK', 'CARNEY'],
+    };
+    const hits = pickCandidatePoliticians('Mark Carney announces Saab purchase', '', 'CA', [p]);
+    expect(hits.map((x) => x.id)).toEqual(['p-m']);
   });
 });
 
