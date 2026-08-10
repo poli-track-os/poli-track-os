@@ -1,1 +1,50 @@
 project_id = "zygnkwyogazhwxfeatfc"
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.hook.custom_access_token]
+enabled = true
+uri = "pg-functions://postgres/public/mcp_custom_access_token_hook"
+
+[functions.mcp]
+verify_jwt = false
+
+[functions.oauth-protected-resource]
+verify_jwt = false
+
+[functions.relationship-proposals]
+verify_jwt = false
+
+[functions.newsroom]
+verify_jwt = false
+
+[functions.companion]
+verify_jwt = false
+
+[functions.google-drive-oauth]
+verify_jwt = false
+
+[functions.google-drive-notifications]
+verify_jwt = false
+
+# Public read surfaces. These functions implement bounded read-only handlers
+# and are also consumed by unauthenticated MCP clients.
+[functions.entity]
+verify_jwt = false
+
+[functions.graph]
+verify_jwt = false
+
+[functions.influence]
+verify_jwt = false
+
+[functions.page]
+verify_jwt = false
+
+[functions.search]
+verify_jwt = false
+
+[functions.timeline]
+verify_jwt = false

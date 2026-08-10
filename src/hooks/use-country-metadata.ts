@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json, Tables } from '@/integrations/supabase/types';
-import { countryCodeToFlagEmoji, loadCountryMetadata, type CountryMetadata, type CountryOfficeholder } from '@/lib/country-metadata-live';
+import { countryCodeToFlagEmoji, type CountryMetadata, type CountryOfficeholder } from '@/lib/country-metadata-live';
+import { getPrivacySafeImageUrl } from '@/lib/privacy-safe-media';
+import { getSourceAnchoredPersonName } from '@/lib/person-display';
 
 type CountryMetadataRow = Tables<'country_metadata'>;
 
@@ -22,9 +24,17 @@ function isCountryOfficeholder(value: unknown): value is CountryOfficeholder {
 function parseOfficeholders(value: Json | null) {
   if (!Array.isArray(value)) return [];
   return value.reduce<CountryOfficeholder[]>((acc, entry) => {
-    if (isCountryOfficeholder(entry)) {
-      acc.push(entry);
-    }
+    if (!isCountryOfficeholder(entry)) return acc;
+    if (entry.office !== 'Head of State' && entry.office !== 'Head of Government') return acc;
+
+    const personName = getSourceAnchoredPersonName(entry.personName, entry.personUrl);
+    if (!personName) return acc;
+    acc.push({
+      office: entry.office,
+      personName,
+      ...(entry.personEntityId ? { personEntityId: entry.personEntityId } : {}),
+      ...(entry.personUrl ? { personUrl: entry.personUrl } : {}),
+    });
     return acc;
   }, []);
 }
@@ -41,6 +51,10 @@ function parseCoordinates(value: Json | null): CountryMetadata['coordinates'] {
 }
 
 function mapStoredCountryMetadata(row: CountryMetadataRow): CountryMetadata {
+  const officeholders = parseOfficeholders(row.officeholders);
+  const headOfState = officeholders.find((entry) => entry.office === 'Head of State');
+  const headOfGovernment = officeholders.find((entry) => entry.office === 'Head of Government');
+
   return {
     countryCode: row.country_code,
     countryName: row.country_name,
@@ -51,14 +65,14 @@ function mapStoredCountryMetadata(row: CountryMetadataRow): CountryMetadata {
     description: row.description || undefined,
     summary: row.summary || undefined,
     capital: row.capital || undefined,
-    headOfState: row.head_of_state || undefined,
-    headOfGovernment: row.head_of_government || undefined,
+    headOfState: headOfState?.personName || row.head_of_state || undefined,
+    headOfGovernment: headOfGovernment?.personName || row.head_of_government || undefined,
     population: row.population ?? undefined,
     areaKm2: row.area_km2 ?? undefined,
     coordinates: parseCoordinates(row.coordinates),
-    flagImageUrl: row.flag_image_url || undefined,
-    locatorMapUrl: row.locator_map_url || undefined,
-    officeholders: parseOfficeholders(row.officeholders),
+    flagImageUrl: getPrivacySafeImageUrl(row.flag_image_url),
+    locatorMapUrl: getPrivacySafeImageUrl(row.locator_map_url),
+    officeholders,
     sourceUpdatedAt: row.source_updated_at,
     databaseUpdatedAt: row.updated_at,
     dataSource: 'supabase',
@@ -88,30 +102,16 @@ export function useCountryMetadata(countryCode: string | undefined, countryName:
     queryKey: ['country-metadata', normalizedCountryCode],
     queryFn: async () => {
       if (!normalizedCountryCode || !countryName) return null;
-      let stored: CountryMetadata | null = null;
-
-      try {
-        stored = await loadStoredCountryMetadata(normalizedCountryCode);
-      } catch {
-        stored = null;
-      }
+      const stored = await loadStoredCountryMetadata(normalizedCountryCode);
 
       if (stored) return stored;
 
-      try {
-        const live = await loadCountryMetadata(normalizedCountryCode, countryName);
-        return {
-          ...live,
-          dataSource: 'live',
-        } satisfies CountryMetadata;
-      } catch {
-        return {
-          countryCode: normalizedCountryCode,
-          countryName,
-          flagEmoji: countryCodeToFlagEmoji(normalizedCountryCode),
-          dataSource: 'live',
-        } satisfies CountryMetadata;
-      }
+      return {
+        countryCode: normalizedCountryCode,
+        countryName,
+        flagEmoji: countryCodeToFlagEmoji(normalizedCountryCode),
+        dataSource: 'unavailable',
+      } satisfies CountryMetadata;
     },
     enabled: Boolean(normalizedCountryCode && countryName),
     staleTime: 1000 * 60 * 60 * 24,

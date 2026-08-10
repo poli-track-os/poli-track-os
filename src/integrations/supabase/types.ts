@@ -7,10 +7,30 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5"
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
   public: {
     Tables: {
@@ -293,6 +313,35 @@ export type Database = {
           },
         ]
       }
+      companion_request_nonces: {
+        Row: {
+          created_at: string
+          device_id: string
+          nonce: string
+          signed_at: string
+        }
+        Insert: {
+          created_at?: string
+          device_id: string
+          nonce: string
+          signed_at: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          nonce?: string
+          signed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "companion_request_nonces_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "editor_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_officers: {
         Row: {
           actor_id: string | null
@@ -352,6 +401,209 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connector_accounts: {
+        Row: {
+          capabilities: Json
+          connector_type: string
+          created_at: string
+          created_by_editor_id: string
+          cursor: Json
+          display_name: string
+          execution_mode: string
+          id: string
+          investigation_id: string
+          local_device_id: string | null
+          local_root_id: string | null
+          oauth_material_reference: string | null
+          oauth_pkce_challenge: string | null
+          oauth_state_expires_at: string | null
+          oauth_state_sha256: string | null
+          revoked_at: string | null
+          secret_reference: string | null
+          selected_remote_ids: string[]
+          status: string
+          updated_at: string
+          version: number
+          watch_config: Json
+        }
+        Insert: {
+          capabilities?: Json
+          connector_type: string
+          created_at?: string
+          created_by_editor_id: string
+          cursor?: Json
+          display_name?: string
+          execution_mode: string
+          id?: string
+          investigation_id: string
+          local_device_id?: string | null
+          local_root_id?: string | null
+          oauth_material_reference?: string | null
+          oauth_pkce_challenge?: string | null
+          oauth_state_expires_at?: string | null
+          oauth_state_sha256?: string | null
+          revoked_at?: string | null
+          secret_reference?: string | null
+          selected_remote_ids?: string[]
+          status?: string
+          updated_at?: string
+          version?: number
+          watch_config?: Json
+        }
+        Update: {
+          capabilities?: Json
+          connector_type?: string
+          created_at?: string
+          created_by_editor_id?: string
+          cursor?: Json
+          display_name?: string
+          execution_mode?: string
+          id?: string
+          investigation_id?: string
+          local_device_id?: string | null
+          local_root_id?: string | null
+          oauth_material_reference?: string | null
+          oauth_pkce_challenge?: string | null
+          oauth_state_expires_at?: string | null
+          oauth_state_sha256?: string | null
+          revoked_at?: string | null
+          secret_reference?: string | null
+          selected_remote_ids?: string[]
+          status?: string
+          updated_at?: string
+          version?: number
+          watch_config?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connector_accounts_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connector_accounts_investigation_id_fkey"
+            columns: ["investigation_id"]
+            isOneToOne: false
+            referencedRelation: "investigations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connector_accounts_local_device_id_fkey"
+            columns: ["local_device_id"]
+            isOneToOne: false
+            referencedRelation: "editor_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connector_sync_mappings: {
+        Row: {
+          connector_account_id: string
+          id: string
+          local_object_id: string
+          local_object_type: string
+          local_version: number
+          managed_destination: boolean
+          remote_id: string
+          remote_revision: string | null
+          tombstoned_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          connector_account_id: string
+          id?: string
+          local_object_id: string
+          local_object_type: string
+          local_version: number
+          managed_destination?: boolean
+          remote_id: string
+          remote_revision?: string | null
+          tombstoned_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          connector_account_id?: string
+          id?: string
+          local_object_id?: string
+          local_object_type?: string
+          local_version?: number
+          managed_destination?: boolean
+          remote_id?: string
+          remote_revision?: string | null
+          tombstoned_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connector_sync_mappings_connector_account_id_fkey"
+            columns: ["connector_account_id"]
+            isOneToOne: false
+            referencedRelation: "connector_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connector_watch_channels: {
+        Row: {
+          channel_id: string
+          connector_account_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          last_message_number: number | null
+          last_notified_at: string | null
+          last_resource_state: string | null
+          remote_id: string
+          resource_id: string
+          status: string
+          stopped_at: string | null
+          token_sha256: string
+          updated_at: string
+        }
+        Insert: {
+          channel_id: string
+          connector_account_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          last_message_number?: number | null
+          last_notified_at?: string | null
+          last_resource_state?: string | null
+          remote_id: string
+          resource_id: string
+          status?: string
+          stopped_at?: string | null
+          token_sha256: string
+          updated_at?: string
+        }
+        Update: {
+          channel_id?: string
+          connector_account_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          last_message_number?: number | null
+          last_notified_at?: string | null
+          last_resource_state?: string | null
+          remote_id?: string
+          resource_id?: string
+          status?: string
+          stopped_at?: string | null
+          token_sha256?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connector_watch_channels_connector_account_id_fkey"
+            columns: ["connector_account_id"]
+            isOneToOne: false
+            referencedRelation: "connector_accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -503,6 +755,248 @@ export type Database = {
         }
         Relationships: []
       }
+      device_pairing_challenges: {
+        Row: {
+          code_sha256: string
+          consumed_at: string | null
+          created_at: string
+          device_id: string | null
+          editor_profile_id: string
+          expires_at: string
+          id: string
+          requested_fingerprint: string
+        }
+        Insert: {
+          code_sha256: string
+          consumed_at?: string | null
+          created_at?: string
+          device_id?: string | null
+          editor_profile_id: string
+          expires_at: string
+          id?: string
+          requested_fingerprint: string
+        }
+        Update: {
+          code_sha256?: string
+          consumed_at?: string | null
+          created_at?: string
+          device_id?: string | null
+          editor_profile_id?: string
+          expires_at?: string
+          id?: string
+          requested_fingerprint?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_pairing_challenges_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: true
+            referencedRelation: "editor_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "device_pairing_challenges_editor_profile_id_fkey"
+            columns: ["editor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      diagram_evidence_links: {
+        Row: {
+          created_at: string
+          diagram_version_id: string
+          element_id: string
+          locator: Json
+          target_id: string
+          target_type: string
+        }
+        Insert: {
+          created_at?: string
+          diagram_version_id: string
+          element_id: string
+          locator?: Json
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          created_at?: string
+          diagram_version_id?: string
+          element_id?: string
+          locator?: Json
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diagram_evidence_links_diagram_version_id_fkey"
+            columns: ["diagram_version_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_diagram_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      e2ee_reencryption_receipts: {
+        Row: {
+          created_at: string
+          device_id: string
+          envelope_count: number
+          evidence_set_sha256: string
+          id: string
+          investigation_id: string
+          signed_receipt: string
+          submitted_by_editor_id: string
+          target_editor_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_id: string
+          envelope_count: number
+          evidence_set_sha256: string
+          id?: string
+          investigation_id: string
+          signed_receipt: string
+          submitted_by_editor_id: string
+          target_editor_id: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          envelope_count?: number
+          evidence_set_sha256?: string
+          id?: string
+          investigation_id?: string
+          signed_receipt?: string
+          submitted_by_editor_id?: string
+          target_editor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "e2ee_reencryption_receipts_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "editor_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "e2ee_reencryption_receipts_investigation_id_fkey"
+            columns: ["investigation_id"]
+            isOneToOne: false
+            referencedRelation: "investigations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "e2ee_reencryption_receipts_submitted_by_editor_id_fkey"
+            columns: ["submitted_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "e2ee_reencryption_receipts_target_editor_id_fkey"
+            columns: ["target_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      editor_devices: {
+        Row: {
+          age_recipient: string
+          created_at: string
+          editor_profile_id: string
+          fingerprint: string
+          id: string
+          key_id: string
+          last_used_at: string | null
+          paired_at: string | null
+          request_public_key: string
+          status: string
+        }
+        Insert: {
+          age_recipient: string
+          created_at?: string
+          editor_profile_id: string
+          fingerprint: string
+          id?: string
+          key_id: string
+          last_used_at?: string | null
+          paired_at?: string | null
+          request_public_key: string
+          status?: string
+        }
+        Update: {
+          age_recipient?: string
+          created_at?: string
+          editor_profile_id?: string
+          fingerprint?: string
+          id?: string
+          key_id?: string
+          last_used_at?: string | null
+          paired_at?: string | null
+          request_public_key?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "editor_devices_editor_profile_id_fkey"
+            columns: ["editor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      editor_profiles: {
+        Row: {
+          created_at: string
+          disabled: boolean
+          expires_at: string | null
+          id: string
+          mfa_state: string
+          principal_id: string
+          private_owner_metadata: Json
+          public_name: string
+          public_name_verified_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          disabled?: boolean
+          expires_at?: string | null
+          id?: string
+          mfa_state?: string
+          principal_id: string
+          private_owner_metadata?: Json
+          public_name: string
+          public_name_verified_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          disabled?: boolean
+          expires_at?: string | null
+          id?: string
+          mfa_state?: string
+          principal_id?: string
+          private_owner_metadata?: Json
+          public_name?: string
+          public_name_verified_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "editor_profiles_principal_id_fkey"
+            columns: ["principal_id"]
+            isOneToOne: true
+            referencedRelation: "mcp_writer_principals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       entities: {
         Row: {
           canonical_name: string
@@ -579,6 +1073,270 @@ export type Database = {
             columns: ["entity_id"]
             isOneToOne: false
             referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evidence_annotations: {
+        Row: {
+          body: string | null
+          body_ciphertext: string | null
+          created_at: string
+          created_by_editor_id: string
+          evidence_version_id: string
+          id: string
+          locator: Json
+          supersedes_annotation_id: string | null
+          tags: string[]
+        }
+        Insert: {
+          body?: string | null
+          body_ciphertext?: string | null
+          created_at?: string
+          created_by_editor_id: string
+          evidence_version_id: string
+          id?: string
+          locator: Json
+          supersedes_annotation_id?: string | null
+          tags?: string[]
+        }
+        Update: {
+          body?: string | null
+          body_ciphertext?: string | null
+          created_at?: string
+          created_by_editor_id?: string
+          evidence_version_id?: string
+          id?: string
+          locator?: Json
+          supersedes_annotation_id?: string | null
+          tags?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_annotations_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evidence_annotations_evidence_version_id_fkey"
+            columns: ["evidence_version_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_evidence_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evidence_annotations_supersedes_annotation_id_fkey"
+            columns: ["supersedes_annotation_id"]
+            isOneToOne: false
+            referencedRelation: "evidence_annotations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evidence_key_allocations: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          editor_profile_id: string
+          encryption_context: string
+          envelope_format: string
+          expires_at: string
+          id: string
+          idempotency_key: string
+          investigation_id: string
+          status: string
+          updated_at: string
+          wrapped_key_ref: string | null
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          editor_profile_id: string
+          encryption_context: string
+          envelope_format?: string
+          expires_at: string
+          id?: string
+          idempotency_key: string
+          investigation_id: string
+          status?: string
+          updated_at?: string
+          wrapped_key_ref?: string | null
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          editor_profile_id?: string
+          encryption_context?: string
+          envelope_format?: string
+          expires_at?: string
+          id?: string
+          idempotency_key?: string
+          investigation_id?: string
+          status?: string
+          updated_at?: string
+          wrapped_key_ref?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_key_allocations_editor_profile_id_fkey"
+            columns: ["editor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evidence_key_allocations_investigation_id_fkey"
+            columns: ["investigation_id"]
+            isOneToOne: false
+            referencedRelation: "investigations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evidence_recipient_envelopes: {
+        Row: {
+          age_envelope: string
+          created_at: string
+          device_id: string | null
+          evidence_version_id: string
+          recovery_key_id: string | null
+        }
+        Insert: {
+          age_envelope: string
+          created_at?: string
+          device_id?: string | null
+          evidence_version_id: string
+          recovery_key_id?: string | null
+        }
+        Update: {
+          age_envelope?: string
+          created_at?: string
+          device_id?: string | null
+          evidence_version_id?: string
+          recovery_key_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_recipient_envelopes_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "editor_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evidence_recipient_envelopes_evidence_version_id_fkey"
+            columns: ["evidence_version_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_evidence_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evidence_uploads: {
+        Row: {
+          blob_path: string
+          committed_at: string | null
+          created_at: string
+          evidence_id: string
+          expected_cipher_sha256: string
+          expected_size_bytes: number
+          expires_at: string
+          id: string
+          initial_metadata: Json
+          upload_token_sha256: string
+          version: number
+        }
+        Insert: {
+          blob_path: string
+          committed_at?: string | null
+          created_at?: string
+          evidence_id: string
+          expected_cipher_sha256: string
+          expected_size_bytes: number
+          expires_at: string
+          id?: string
+          initial_metadata: Json
+          upload_token_sha256: string
+          version: number
+        }
+        Update: {
+          blob_path?: string
+          committed_at?: string | null
+          created_at?: string
+          evidence_id?: string
+          expected_cipher_sha256?: string
+          expected_size_bytes?: number
+          expires_at?: string
+          id?: string
+          initial_metadata?: Json
+          upload_token_sha256?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_uploads_evidence_id_fkey"
+            columns: ["evidence_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_evidence"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evidence_verification_results: {
+        Row: {
+          actor_type: string
+          check_type: string
+          created_at: string
+          detail: Json
+          device_id: string | null
+          evidence_version_id: string
+          id: string
+          input_sha256: string
+          passed: boolean
+          signed_result: string | null
+          worker_identity: string
+        }
+        Insert: {
+          actor_type: string
+          check_type: string
+          created_at?: string
+          detail?: Json
+          device_id?: string | null
+          evidence_version_id: string
+          id?: string
+          input_sha256: string
+          passed: boolean
+          signed_result?: string | null
+          worker_identity: string
+        }
+        Update: {
+          actor_type?: string
+          check_type?: string
+          created_at?: string
+          detail?: Json
+          device_id?: string | null
+          evidence_version_id?: string
+          id?: string
+          input_sha256?: string
+          passed?: boolean
+          signed_result?: string | null
+          worker_identity?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_verification_results_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "editor_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evidence_verification_results_evidence_version_id_fkey"
+            columns: ["evidence_version_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_evidence_versions"
             referencedColumns: ["id"]
           },
         ]
@@ -1146,6 +1904,527 @@ export type Database = {
           },
         ]
       }
+      investigation_diagram_versions: {
+        Row: {
+          conflict_of_version: number | null
+          created_at: string
+          created_by_editor_id: string
+          diagram_id: string
+          id: string
+          is_conflict_copy: boolean
+          parent_version_id: string | null
+          scene_ciphertext: string | null
+          scene_json: Json | null
+          scene_sha256: string
+          version: number
+        }
+        Insert: {
+          conflict_of_version?: number | null
+          created_at?: string
+          created_by_editor_id: string
+          diagram_id: string
+          id?: string
+          is_conflict_copy?: boolean
+          parent_version_id?: string | null
+          scene_ciphertext?: string | null
+          scene_json?: Json | null
+          scene_sha256: string
+          version: number
+        }
+        Update: {
+          conflict_of_version?: number | null
+          created_at?: string
+          created_by_editor_id?: string
+          diagram_id?: string
+          id?: string
+          is_conflict_copy?: boolean
+          parent_version_id?: string | null
+          scene_ciphertext?: string | null
+          scene_json?: Json | null
+          scene_sha256?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investigation_diagram_versions_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_diagram_versions_diagram_id_fkey"
+            columns: ["diagram_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_diagrams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_diagram_versions_parent_version_id_fkey"
+            columns: ["parent_version_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_diagram_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      investigation_diagrams: {
+        Row: {
+          active_editor_id: string | null
+          created_at: string
+          created_by_editor_id: string
+          current_version: number
+          editor_lease_expires_at: string | null
+          id: string
+          investigation_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          active_editor_id?: string | null
+          created_at?: string
+          created_by_editor_id: string
+          current_version?: number
+          editor_lease_expires_at?: string | null
+          id?: string
+          investigation_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active_editor_id?: string | null
+          created_at?: string
+          created_by_editor_id?: string
+          current_version?: number
+          editor_lease_expires_at?: string | null
+          id?: string
+          investigation_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investigation_diagrams_active_editor_id_fkey"
+            columns: ["active_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_diagrams_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_diagrams_investigation_id_fkey"
+            columns: ["investigation_id"]
+            isOneToOne: false
+            referencedRelation: "investigations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      investigation_evidence: {
+        Row: {
+          created_at: string
+          created_by_editor_id: string
+          current_version: number
+          id: string
+          investigation_id: string
+          label: string
+          redistribution_policy: string
+          retention_policy: string
+          sensitivity: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by_editor_id: string
+          current_version?: number
+          id?: string
+          investigation_id: string
+          label: string
+          redistribution_policy?: string
+          retention_policy: string
+          sensitivity?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by_editor_id?: string
+          current_version?: number
+          id?: string
+          investigation_id?: string
+          label?: string
+          redistribution_policy?: string
+          retention_policy?: string
+          sensitivity?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investigation_evidence_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_evidence_investigation_id_fkey"
+            columns: ["investigation_id"]
+            isOneToOne: false
+            referencedRelation: "investigations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      investigation_evidence_versions: {
+        Row: {
+          blob_path: string
+          ciphertext_sha256: string
+          connector_name: string
+          connector_version: string
+          created_at: string
+          created_by_editor_id: string
+          derivation: Json
+          encrypted_provenance: string | null
+          encryption_mode: string
+          evidence_id: string
+          id: string
+          locators: Json
+          media_type: string
+          observed_at: string | null
+          parser_version: string | null
+          plaintext_sha256: string | null
+          retrieved_at: string
+          size_bytes: number
+          source_record_id: string | null
+          source_type: string
+          source_uri: string | null
+          verification_state: string
+          version: number
+          wrapped_key_ref: string | null
+        }
+        Insert: {
+          blob_path: string
+          ciphertext_sha256: string
+          connector_name: string
+          connector_version: string
+          created_at?: string
+          created_by_editor_id: string
+          derivation?: Json
+          encrypted_provenance?: string | null
+          encryption_mode: string
+          evidence_id: string
+          id?: string
+          locators?: Json
+          media_type: string
+          observed_at?: string | null
+          parser_version?: string | null
+          plaintext_sha256?: string | null
+          retrieved_at: string
+          size_bytes: number
+          source_record_id?: string | null
+          source_type?: string
+          source_uri?: string | null
+          verification_state?: string
+          version: number
+          wrapped_key_ref?: string | null
+        }
+        Update: {
+          blob_path?: string
+          ciphertext_sha256?: string
+          connector_name?: string
+          connector_version?: string
+          created_at?: string
+          created_by_editor_id?: string
+          derivation?: Json
+          encrypted_provenance?: string | null
+          encryption_mode?: string
+          evidence_id?: string
+          id?: string
+          locators?: Json
+          media_type?: string
+          observed_at?: string | null
+          parser_version?: string | null
+          plaintext_sha256?: string | null
+          retrieved_at?: string
+          size_bytes?: number
+          source_record_id?: string | null
+          source_type?: string
+          source_uri?: string | null
+          verification_state?: string
+          version?: number
+          wrapped_key_ref?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investigation_evidence_versions_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_evidence_versions_evidence_id_fkey"
+            columns: ["evidence_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_evidence"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      investigation_memberships: {
+        Row: {
+          access_state: string
+          editor_profile_id: string
+          expires_at: string | null
+          granted_at: string
+          granted_by_editor_id: string
+          investigation_id: string
+          revoked_at: string | null
+          role: string
+        }
+        Insert: {
+          access_state?: string
+          editor_profile_id: string
+          expires_at?: string | null
+          granted_at?: string
+          granted_by_editor_id: string
+          investigation_id: string
+          revoked_at?: string | null
+          role: string
+        }
+        Update: {
+          access_state?: string
+          editor_profile_id?: string
+          expires_at?: string | null
+          granted_at?: string
+          granted_by_editor_id?: string
+          investigation_id?: string
+          revoked_at?: string | null
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investigation_memberships_editor_profile_id_fkey"
+            columns: ["editor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_memberships_granted_by_editor_id_fkey"
+            columns: ["granted_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_memberships_investigation_id_fkey"
+            columns: ["investigation_id"]
+            isOneToOne: false
+            referencedRelation: "investigations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      investigation_note_versions: {
+        Row: {
+          content_ciphertext: string | null
+          content_markdown: string | null
+          content_sha256: string
+          created_at: string
+          created_by_editor_id: string
+          id: string
+          note_id: string
+          parent_version_id: string | null
+          version: number
+        }
+        Insert: {
+          content_ciphertext?: string | null
+          content_markdown?: string | null
+          content_sha256: string
+          created_at?: string
+          created_by_editor_id: string
+          id?: string
+          note_id: string
+          parent_version_id?: string | null
+          version: number
+        }
+        Update: {
+          content_ciphertext?: string | null
+          content_markdown?: string | null
+          content_sha256?: string
+          created_at?: string
+          created_by_editor_id?: string
+          id?: string
+          note_id?: string
+          parent_version_id?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investigation_note_versions_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_note_versions_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_note_versions_parent_version_id_fkey"
+            columns: ["parent_version_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_note_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      investigation_notes: {
+        Row: {
+          created_at: string
+          created_by_editor_id: string
+          current_version: number
+          id: string
+          investigation_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by_editor_id: string
+          current_version?: number
+          id?: string
+          investigation_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by_editor_id?: string
+          current_version?: number
+          id?: string
+          investigation_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investigation_notes_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investigation_notes_investigation_id_fkey"
+            columns: ["investigation_id"]
+            isOneToOne: false
+            referencedRelation: "investigations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      investigation_text_chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          created_at: string
+          evidence_version_id: string
+          id: string
+          locator: Json
+          parser_version: string
+          search_vector: unknown
+        }
+        Insert: {
+          chunk_index: number
+          content: string
+          created_at?: string
+          evidence_version_id: string
+          id?: string
+          locator: Json
+          parser_version: string
+          search_vector?: unknown
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          created_at?: string
+          evidence_version_id?: string
+          id?: string
+          locator?: Json
+          parser_version?: string
+          search_vector?: unknown
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investigation_text_chunks_evidence_version_id_fkey"
+            columns: ["evidence_version_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_evidence_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      investigations: {
+        Row: {
+          created_at: string
+          encryption_mode: string
+          id: string
+          owner_editor_id: string
+          slug: string
+          status: string
+          summary: string | null
+          title: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          encryption_mode: string
+          id?: string
+          owner_editor_id: string
+          slug: string
+          status?: string
+          summary?: string | null
+          title: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          encryption_mode?: string
+          id?: string
+          owner_editor_id?: string
+          slug?: string
+          status?: string
+          summary?: string | null
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investigations_owner_editor_id_fkey"
+            columns: ["owner_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lobby_meetings: {
         Row: {
           commissioner_org: string | null
@@ -1323,6 +2602,447 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mcp_audit_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          oauth_client_id: string
+          object_id: string | null
+          object_type: string
+          payload_sha256: string
+          principal_subject: string
+          request_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          oauth_client_id: string
+          object_id?: string | null
+          object_type: string
+          payload_sha256: string
+          principal_subject: string
+          request_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          oauth_client_id?: string
+          object_id?: string | null
+          object_type?: string
+          payload_sha256?: string
+          principal_subject?: string
+          request_id?: string | null
+        }
+        Relationships: []
+      }
+      mcp_evidence_submissions: {
+        Row: {
+          connector_name: string
+          connector_version: string
+          content_base64: string
+          content_sha256: string
+          created_at: string
+          id: string
+          idempotency_key: string
+          manifest_sha256: string
+          media_type: string
+          oauth_client_id: string
+          observed_at: string | null
+          retrieved_at: string
+          size_bytes: number
+          source_record_id: string | null
+          source_type: string
+          source_uri: string
+          status: string
+          submitted_by_subject: string
+        }
+        Insert: {
+          connector_name: string
+          connector_version: string
+          content_base64: string
+          content_sha256: string
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          manifest_sha256: string
+          media_type: string
+          oauth_client_id: string
+          observed_at?: string | null
+          retrieved_at: string
+          size_bytes: number
+          source_record_id?: string | null
+          source_type: string
+          source_uri: string
+          status?: string
+          submitted_by_subject: string
+        }
+        Update: {
+          connector_name?: string
+          connector_version?: string
+          content_base64?: string
+          content_sha256?: string
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          manifest_sha256?: string
+          media_type?: string
+          oauth_client_id?: string
+          observed_at?: string | null
+          retrieved_at?: string
+          size_bytes?: number
+          source_record_id?: string | null
+          source_type?: string
+          source_uri?: string
+          status?: string
+          submitted_by_subject?: string
+        }
+        Relationships: []
+      }
+      mcp_relationship_proposals: {
+        Row: {
+          context: string | null
+          created_at: string
+          evidence_locator: Json
+          exact_quote: string | null
+          id: string
+          object_entity_id: string
+          predicate: string
+          proposal_sha256: string
+          review_state: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_notes: string | null
+          role: string | null
+          subject_entity_id: string
+          submission_id: string
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string
+          evidence_locator?: Json
+          exact_quote?: string | null
+          id?: string
+          object_entity_id: string
+          predicate: string
+          proposal_sha256: string
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_notes?: string | null
+          role?: string | null
+          subject_entity_id: string
+          submission_id: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          context?: string | null
+          created_at?: string
+          evidence_locator?: Json
+          exact_quote?: string | null
+          id?: string
+          object_entity_id?: string
+          predicate?: string
+          proposal_sha256?: string
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_notes?: string | null
+          role?: string | null
+          subject_entity_id?: string
+          submission_id?: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_relationship_proposals_object_entity_id_fkey"
+            columns: ["object_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mcp_relationship_proposals_subject_entity_id_fkey"
+            columns: ["subject_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mcp_relationship_proposals_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "mcp_evidence_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mcp_writer_principals: {
+        Row: {
+          allowed_predicates: string[]
+          created_at: string
+          disabled: boolean
+          expires_at: string | null
+          id: string
+          label: string
+          max_proposals_per_day: number
+          oauth_client_id: string
+          permissions: string[]
+          resource_audience: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          allowed_predicates?: string[]
+          created_at?: string
+          disabled?: boolean
+          expires_at?: string | null
+          id?: string
+          label: string
+          max_proposals_per_day?: number
+          oauth_client_id: string
+          permissions?: string[]
+          resource_audience: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          allowed_predicates?: string[]
+          created_at?: string
+          disabled?: boolean
+          expires_at?: string | null
+          id?: string
+          label?: string
+          max_proposals_per_day?: number
+          oauth_client_id?: string
+          permissions?: string[]
+          resource_audience?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      newsroom_audit_events: {
+        Row: {
+          created_at: string
+          editor_profile_id: string
+          event_hash: string
+          event_type: string
+          id: string
+          investigation_id: string | null
+          oauth_client_id: string
+          object_id: string | null
+          object_type: string
+          payload_sha256: string
+          policy_version: string
+          previous_event_hash: string | null
+          request_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          editor_profile_id: string
+          event_hash: string
+          event_type: string
+          id?: string
+          investigation_id?: string | null
+          oauth_client_id: string
+          object_id?: string | null
+          object_type: string
+          payload_sha256: string
+          policy_version?: string
+          previous_event_hash?: string | null
+          request_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          editor_profile_id?: string
+          event_hash?: string
+          event_type?: string
+          id?: string
+          investigation_id?: string | null
+          oauth_client_id?: string
+          object_id?: string | null
+          object_type?: string
+          payload_sha256?: string
+          policy_version?: string
+          previous_event_hash?: string | null
+          request_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsroom_audit_events_editor_profile_id_fkey"
+            columns: ["editor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsroom_audit_events_investigation_id_fkey"
+            columns: ["investigation_id"]
+            isOneToOne: false
+            referencedRelation: "investigations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsroom_idempotency_records: {
+        Row: {
+          created_at: string
+          editor_profile_id: string
+          id: string
+          idempotency_key: string
+          operation: string
+          request_sha256: string
+          response: Json
+        }
+        Insert: {
+          created_at?: string
+          editor_profile_id: string
+          id?: string
+          idempotency_key: string
+          operation: string
+          request_sha256: string
+          response: Json
+        }
+        Update: {
+          created_at?: string
+          editor_profile_id?: string
+          id?: string
+          idempotency_key?: string
+          operation?: string
+          request_sha256?: string
+          response?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsroom_idempotency_records_editor_profile_id_fkey"
+            columns: ["editor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsroom_jobs: {
+        Row: {
+          attempts: number
+          available_at: string
+          cancel_requested_at: string | null
+          created_at: string
+          id: string
+          idempotency_key: string
+          input: Json
+          investigation_id: string | null
+          job_type: string
+          last_error: Json | null
+          lease_expires_at: string | null
+          lease_owner: string | null
+          lease_token_sha256: string | null
+          max_attempts: number
+          owner_editor_id: string
+          progress: Json
+          result: Json | null
+          state: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          available_at?: string
+          cancel_requested_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          input?: Json
+          investigation_id?: string | null
+          job_type: string
+          last_error?: Json | null
+          lease_expires_at?: string | null
+          lease_owner?: string | null
+          lease_token_sha256?: string | null
+          max_attempts?: number
+          owner_editor_id: string
+          progress?: Json
+          result?: Json | null
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          available_at?: string
+          cancel_requested_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          input?: Json
+          investigation_id?: string | null
+          job_type?: string
+          last_error?: Json | null
+          lease_expires_at?: string | null
+          lease_owner?: string | null
+          lease_token_sha256?: string | null
+          max_attempts?: number
+          owner_editor_id?: string
+          progress?: Json
+          result?: Json | null
+          state?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsroom_jobs_investigation_id_fkey"
+            columns: ["investigation_id"]
+            isOneToOne: false
+            referencedRelation: "investigations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsroom_jobs_owner_editor_id_fkey"
+            columns: ["owner_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsroom_outbox_events: {
+        Row: {
+          aggregate_id: string
+          aggregate_type: string
+          attempts: number
+          created_at: string
+          event_type: string
+          id: string
+          payload: Json
+          published_at: string | null
+        }
+        Insert: {
+          aggregate_id: string
+          aggregate_type: string
+          attempts?: number
+          created_at?: string
+          event_type: string
+          id?: string
+          payload: Json
+          published_at?: string | null
+        }
+        Update: {
+          aggregate_id?: string
+          aggregate_type?: string
+          attempts?: number
+          created_at?: string
+          event_type?: string
+          id?: string
+          payload?: Json
+          published_at?: string | null
+        }
+        Relationships: []
       }
       political_events: {
         Row: {
@@ -2236,6 +3956,91 @@ export type Database = {
           },
         ]
       }
+      public_assertion_projections: {
+        Row: {
+          active: boolean
+          assertion_id: string
+          canonical_version: number
+          evidence_locator: Json
+          evidence_redistribution: string
+          object_entity_id: string | null
+          object_value: Json | null
+          policy_version: string
+          predicate: string
+          public_rendering: string
+          published_at: string
+          publisher_name: string
+          source_record_id: string | null
+          source_uri: string | null
+          subject_entity_id: string
+          superseded_at: string | null
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          active?: boolean
+          assertion_id: string
+          canonical_version: number
+          evidence_locator: Json
+          evidence_redistribution: string
+          object_entity_id?: string | null
+          object_value?: Json | null
+          policy_version: string
+          predicate: string
+          public_rendering: string
+          published_at: string
+          publisher_name: string
+          source_record_id?: string | null
+          source_uri?: string | null
+          subject_entity_id: string
+          superseded_at?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          active?: boolean
+          assertion_id?: string
+          canonical_version?: number
+          evidence_locator?: Json
+          evidence_redistribution?: string
+          object_entity_id?: string | null
+          object_value?: Json | null
+          policy_version?: string
+          predicate?: string
+          public_rendering?: string
+          published_at?: string
+          publisher_name?: string
+          source_record_id?: string | null
+          source_uri?: string | null
+          subject_entity_id?: string
+          superseded_at?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_assertion_projections_assertion_id_fkey"
+            columns: ["assertion_id"]
+            isOneToOne: true
+            referencedRelation: "published_assertion_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_assertion_projections_object_entity_id_fkey"
+            columns: ["object_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_assertion_projections_subject_entity_id_fkey"
+            columns: ["subject_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       public_office_compensation: {
         Row: {
           amount: number
@@ -2316,6 +4121,513 @@ export type Database = {
           year?: number
         }
         Relationships: []
+      }
+      publication_canonical_state: {
+        Row: {
+          canonical_version: number
+          last_changeset_id: string | null
+          policy_revision: number
+          singleton: boolean
+          updated_at: string
+        }
+        Insert: {
+          canonical_version?: number
+          last_changeset_id?: string | null
+          policy_revision?: number
+          singleton?: boolean
+          updated_at?: string
+        }
+        Update: {
+          canonical_version?: number
+          last_changeset_id?: string | null
+          policy_revision?: number
+          singleton?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publication_last_changeset_fk"
+            columns: ["last_changeset_id"]
+            isOneToOne: false
+            referencedRelation: "publication_changesets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      publication_change_items: {
+        Row: {
+          assertion_kind: string
+          changeset_id: string
+          created_at: string
+          evidence_locator: Json
+          evidence_version_id: string
+          id: string
+          item_sha256: string
+          object_entity_id: string | null
+          object_value: Json | null
+          operation: string
+          ordinal: number
+          predicate: string
+          public_rendering: string
+          subject_entity_id: string
+          supersedes_assertion_id: string | null
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          assertion_kind: string
+          changeset_id: string
+          created_at?: string
+          evidence_locator: Json
+          evidence_version_id: string
+          id?: string
+          item_sha256: string
+          object_entity_id?: string | null
+          object_value?: Json | null
+          operation: string
+          ordinal: number
+          predicate: string
+          public_rendering: string
+          subject_entity_id: string
+          supersedes_assertion_id?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          assertion_kind?: string
+          changeset_id?: string
+          created_at?: string
+          evidence_locator?: Json
+          evidence_version_id?: string
+          id?: string
+          item_sha256?: string
+          object_entity_id?: string | null
+          object_value?: Json | null
+          operation?: string
+          ordinal?: number
+          predicate?: string
+          public_rendering?: string
+          subject_entity_id?: string
+          supersedes_assertion_id?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publication_change_items_changeset_id_fkey"
+            columns: ["changeset_id"]
+            isOneToOne: false
+            referencedRelation: "publication_changesets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_change_items_evidence_version_id_fkey"
+            columns: ["evidence_version_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_evidence_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_change_items_object_entity_id_fkey"
+            columns: ["object_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_change_items_subject_entity_id_fkey"
+            columns: ["subject_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_item_supersedes_fk"
+            columns: ["supersedes_assertion_id"]
+            isOneToOne: false
+            referencedRelation: "published_assertion_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      publication_changesets: {
+        Row: {
+          content_sha256: string
+          created_at: string
+          created_by_editor_id: string
+          id: string
+          investigation_id: string
+          preview_canonical_version: number | null
+          preview_policy_revision: number | null
+          preview_reasons: Json
+          preview_sha256: string | null
+          published_at: string | null
+          published_by_editor_id: string | null
+          publisher_name_snapshot: string | null
+          rationale: string
+          requires_review: boolean | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          content_sha256: string
+          created_at?: string
+          created_by_editor_id: string
+          id?: string
+          investigation_id: string
+          preview_canonical_version?: number | null
+          preview_policy_revision?: number | null
+          preview_reasons?: Json
+          preview_sha256?: string | null
+          published_at?: string | null
+          published_by_editor_id?: string | null
+          publisher_name_snapshot?: string | null
+          rationale: string
+          requires_review?: boolean | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content_sha256?: string
+          created_at?: string
+          created_by_editor_id?: string
+          id?: string
+          investigation_id?: string
+          preview_canonical_version?: number | null
+          preview_policy_revision?: number | null
+          preview_reasons?: Json
+          preview_sha256?: string | null
+          published_at?: string | null
+          published_by_editor_id?: string | null
+          publisher_name_snapshot?: string | null
+          rationale?: string
+          requires_review?: boolean | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publication_changesets_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_changesets_investigation_id_fkey"
+            columns: ["investigation_id"]
+            isOneToOne: false
+            referencedRelation: "investigations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_changesets_published_by_editor_id_fkey"
+            columns: ["published_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      publication_disputes: {
+        Row: {
+          assertion_id: string
+          blocking: boolean
+          created_at: string
+          created_by_editor_id: string
+          evidence_uri: string | null
+          id: string
+          reason: string
+          resolution_notes: string | null
+          resolved_at: string | null
+          resolved_by_editor_id: string | null
+          state: string
+        }
+        Insert: {
+          assertion_id: string
+          blocking?: boolean
+          created_at?: string
+          created_by_editor_id: string
+          evidence_uri?: string | null
+          id?: string
+          reason: string
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          resolved_by_editor_id?: string | null
+          state?: string
+        }
+        Update: {
+          assertion_id?: string
+          blocking?: boolean
+          created_at?: string
+          created_by_editor_id?: string
+          evidence_uri?: string | null
+          id?: string
+          reason?: string
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          resolved_by_editor_id?: string | null
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publication_disputes_assertion_id_fkey"
+            columns: ["assertion_id"]
+            isOneToOne: false
+            referencedRelation: "published_assertion_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_disputes_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_disputes_resolved_by_editor_id_fkey"
+            columns: ["resolved_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      publication_predicate_policies: {
+        Row: {
+          contradiction_mode: string
+          created_at: string
+          direct_publish_eligible: boolean
+          human_rendering: string
+          object_kinds: string[]
+          policy_version: string
+          predicate: string
+          subject_kinds: string[]
+          updated_at: string
+        }
+        Insert: {
+          contradiction_mode?: string
+          created_at?: string
+          direct_publish_eligible?: boolean
+          human_rendering: string
+          object_kinds?: string[]
+          policy_version: string
+          predicate: string
+          subject_kinds?: string[]
+          updated_at?: string
+        }
+        Update: {
+          contradiction_mode?: string
+          created_at?: string
+          direct_publish_eligible?: boolean
+          human_rendering?: string
+          object_kinds?: string[]
+          policy_version?: string
+          predicate?: string
+          subject_kinds?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      publication_reviews: {
+        Row: {
+          changeset_id: string
+          created_at: string
+          decision: string
+          id: string
+          notes: string
+          policy_version: string
+          preview_sha256: string
+          reviewer_editor_id: string
+        }
+        Insert: {
+          changeset_id: string
+          created_at?: string
+          decision: string
+          id?: string
+          notes: string
+          policy_version?: string
+          preview_sha256: string
+          reviewer_editor_id: string
+        }
+        Update: {
+          changeset_id?: string
+          created_at?: string
+          decision?: string
+          id?: string
+          notes?: string
+          policy_version?: string
+          preview_sha256?: string
+          reviewer_editor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publication_reviews_changeset_id_fkey"
+            columns: ["changeset_id"]
+            isOneToOne: false
+            referencedRelation: "publication_changesets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_reviews_reviewer_editor_id_fkey"
+            columns: ["reviewer_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      publication_source_hosts: {
+        Row: {
+          enabled: boolean
+          hostname: string
+          id: string
+          policy_version: string
+          reviewed_at: string
+          reviewed_by: string
+          source_type: string
+        }
+        Insert: {
+          enabled?: boolean
+          hostname: string
+          id?: string
+          policy_version: string
+          reviewed_at: string
+          reviewed_by: string
+          source_type: string
+        }
+        Update: {
+          enabled?: boolean
+          hostname?: string
+          id?: string
+          policy_version?: string
+          reviewed_at?: string
+          reviewed_by?: string
+          source_type?: string
+        }
+        Relationships: []
+      }
+      published_assertion_versions: {
+        Row: {
+          assertion_kind: string
+          canonical_version: number
+          change_item_id: string
+          changeset_id: string
+          evidence_locator: Json
+          evidence_version_id: string
+          id: string
+          object_entity_id: string | null
+          object_value: Json | null
+          policy_version: string
+          predicate: string
+          public_rendering: string
+          published_at: string
+          published_by_editor_id: string
+          published_by_name: string
+          state: string
+          subject_entity_id: string
+          supersedes_assertion_id: string | null
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          assertion_kind: string
+          canonical_version: number
+          change_item_id: string
+          changeset_id: string
+          evidence_locator: Json
+          evidence_version_id: string
+          id?: string
+          object_entity_id?: string | null
+          object_value?: Json | null
+          policy_version: string
+          predicate: string
+          public_rendering: string
+          published_at?: string
+          published_by_editor_id: string
+          published_by_name: string
+          state?: string
+          subject_entity_id: string
+          supersedes_assertion_id?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          assertion_kind?: string
+          canonical_version?: number
+          change_item_id?: string
+          changeset_id?: string
+          evidence_locator?: Json
+          evidence_version_id?: string
+          id?: string
+          object_entity_id?: string | null
+          object_value?: Json | null
+          policy_version?: string
+          predicate?: string
+          public_rendering?: string
+          published_at?: string
+          published_by_editor_id?: string
+          published_by_name?: string
+          state?: string
+          subject_entity_id?: string
+          supersedes_assertion_id?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "published_assertion_versions_change_item_id_fkey"
+            columns: ["change_item_id"]
+            isOneToOne: true
+            referencedRelation: "publication_change_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_assertion_versions_changeset_id_fkey"
+            columns: ["changeset_id"]
+            isOneToOne: false
+            referencedRelation: "publication_changesets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_assertion_versions_evidence_version_id_fkey"
+            columns: ["evidence_version_id"]
+            isOneToOne: false
+            referencedRelation: "investigation_evidence_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_assertion_versions_object_entity_id_fkey"
+            columns: ["object_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_assertion_versions_published_by_editor_id_fkey"
+            columns: ["published_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_assertion_versions_subject_entity_id_fkey"
+            columns: ["subject_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_assertion_versions_supersedes_assertion_id_fkey"
+            columns: ["supersedes_assertion_id"]
+            isOneToOne: false
+            referencedRelation: "published_assertion_versions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       raw_news_articles: {
         Row: {
@@ -2659,6 +4971,113 @@ export type Database = {
         }
         Relationships: []
       }
+      sync_plan_items: {
+        Row: {
+          action: string
+          byte_size: number
+          detail: Json
+          id: string
+          local_object_id: string | null
+          local_object_type: string | null
+          remote_id: string
+          remote_revision: string | null
+          sync_plan_id: string
+        }
+        Insert: {
+          action: string
+          byte_size?: number
+          detail?: Json
+          id?: string
+          local_object_id?: string | null
+          local_object_type?: string | null
+          remote_id: string
+          remote_revision?: string | null
+          sync_plan_id: string
+        }
+        Update: {
+          action?: string
+          byte_size?: number
+          detail?: Json
+          id?: string
+          local_object_id?: string | null
+          local_object_type?: string | null
+          remote_id?: string
+          remote_revision?: string | null
+          sync_plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_plan_items_sync_plan_id_fkey"
+            columns: ["sync_plan_id"]
+            isOneToOne: false
+            referencedRelation: "sync_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sync_plans: {
+        Row: {
+          connector_account_id: string
+          connector_cursor_sha256: string | null
+          connector_version: number | null
+          consumed_at: string | null
+          created_at: string
+          created_by_editor_id: string
+          direction: string
+          estimated_bytes: number
+          expires_at: string
+          id: string
+          plan_hash: string
+          requested_permissions: string[]
+          summary: Json
+        }
+        Insert: {
+          connector_account_id: string
+          connector_cursor_sha256?: string | null
+          connector_version?: number | null
+          consumed_at?: string | null
+          created_at?: string
+          created_by_editor_id: string
+          direction: string
+          estimated_bytes?: number
+          expires_at: string
+          id?: string
+          plan_hash: string
+          requested_permissions?: string[]
+          summary: Json
+        }
+        Update: {
+          connector_account_id?: string
+          connector_cursor_sha256?: string | null
+          connector_version?: number | null
+          consumed_at?: string | null
+          created_at?: string
+          created_by_editor_id?: string
+          direction?: string
+          estimated_bytes?: number
+          expires_at?: string
+          id?: string
+          plan_hash?: string
+          requested_permissions?: string[]
+          summary?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_plans_connector_account_id_fkey"
+            columns: ["connector_account_id"]
+            isOneToOne: false
+            referencedRelation: "connector_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_plans_created_by_editor_id_fkey"
+            columns: ["created_by_editor_id"]
+            isOneToOne: false
+            referencedRelation: "editor_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       influence_registry_overview: {
@@ -2909,12 +5328,982 @@ export type Database = {
     Functions: {
       get_political_event_stats: { Args: never; Returns: Json }
       get_proposal_stats: { Args: never; Returns: Json }
+      get_public_country_actor_samples: { Args: never; Returns: Json }
+      get_public_country_stats: {
+        Args: never
+        Returns: {
+          actor_count: number
+          code: string
+          continent: string
+          global_party_count: number
+          name: string
+          parties: string[]
+          parties_truncated: boolean
+          party_count: number
+        }[]
+      }
+      get_public_news_outlet_sync: { Args: never; Returns: Json }
+      get_public_party_groups: { Args: never; Returns: Json }
+      get_public_politician_directory: {
+        Args: {
+          p_country_code?: string
+          p_limit?: number
+          p_offset?: number
+          p_query?: string
+        }
+        Returns: Json
+      }
+      get_public_position_groups: { Args: never; Returns: Json }
       increment_total_records: {
         Args: {
           p_delta: number
           p_source_type: Database["public"]["Enums"]["data_source_type"]
         }
         Returns: undefined
+      }
+      mcp_custom_access_token_hook: { Args: { event: Json }; Returns: Json }
+      newsroom_analysis_job_create: {
+        Args: {
+          p_idempotency_key: string
+          p_input: Json
+          p_investigation_id: string
+          p_job_type: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_append_audit: {
+        Args: {
+          p_editor_id: string
+          p_event_type: string
+          p_investigation_id: string
+          p_oauth_client_id: string
+          p_object_id: string
+          p_object_type: string
+          p_payload: Json
+          p_request_id: string
+        }
+        Returns: string
+      }
+      newsroom_changeset_create: {
+        Args: {
+          p_idempotency_key: string
+          p_investigation_id: string
+          p_items: Json
+          p_oauth_client_id: string
+          p_rationale: string
+          p_request_id?: string
+          p_subject: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      newsroom_changeset_get: {
+        Args: {
+          p_changeset_id: string
+          p_oauth_client_id: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_changeset_list: {
+        Args: {
+          p_investigation_id: string
+          p_limit?: number
+          p_oauth_client_id: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_changeset_preview: {
+        Args: {
+          p_changeset_id: string
+          p_idempotency_key: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_changeset_publish: {
+        Args: {
+          p_changeset_id: string
+          p_expected_canonical_version: number
+          p_idempotency_key: string
+          p_oauth_client_id: string
+          p_preview_sha256: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_companion_apply_sync_result: {
+        Args: {
+          p_device_id: string
+          p_job_id: string
+          p_lease_token: string
+          p_result: Json
+        }
+        Returns: Json
+      }
+      newsroom_companion_apply_zotero_pull_result: {
+        Args: {
+          p_device_id: string
+          p_job_id: string
+          p_lease_token: string
+          p_result: Json
+        }
+        Returns: Json
+      }
+      newsroom_companion_apply_zotero_push_result: {
+        Args: {
+          p_device_id: string
+          p_job_id: string
+          p_lease_token: string
+          p_result: Json
+        }
+        Returns: Json
+      }
+      newsroom_companion_assert_job: {
+        Args: { p_device_id: string; p_job_id: string; p_lease_token: string }
+        Returns: {
+          attempts: number
+          available_at: string
+          cancel_requested_at: string | null
+          created_at: string
+          id: string
+          idempotency_key: string
+          input: Json
+          investigation_id: string | null
+          job_type: string
+          last_error: Json | null
+          lease_expires_at: string | null
+          lease_owner: string | null
+          lease_token_sha256: string | null
+          max_attempts: number
+          owner_editor_id: string
+          progress: Json
+          result: Json | null
+          state: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "newsroom_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      newsroom_companion_auth_material: {
+        Args: { p_device_id: string }
+        Returns: Json
+      }
+      newsroom_companion_complete: {
+        Args: {
+          p_device_id: string
+          p_job_id: string
+          p_lease_token: string
+          p_result: Json
+        }
+        Returns: Json
+      }
+      newsroom_companion_fail: {
+        Args: {
+          p_device_id: string
+          p_error: Json
+          p_job_id: string
+          p_lease_token: string
+          p_retry_delay_seconds?: number
+          p_retryable: boolean
+        }
+        Returns: Json
+      }
+      newsroom_companion_heartbeat: {
+        Args: {
+          p_device_id: string
+          p_job_id: string
+          p_lease_seconds?: number
+          p_lease_token: string
+          p_progress: Json
+        }
+        Returns: Json
+      }
+      newsroom_companion_job_context: {
+        Args: { p_device_id: string; p_job_id: string; p_lease_token: string }
+        Returns: Json
+      }
+      newsroom_companion_lease: {
+        Args: {
+          p_device_id: string
+          p_job_types: string[]
+          p_lease_seconds?: number
+        }
+        Returns: Json
+      }
+      newsroom_companion_mark_transition: {
+        Args: { p_device_id: string }
+        Returns: undefined
+      }
+      newsroom_companion_pairing_complete: {
+        Args: {
+          p_device_id: string
+          p_fingerprint: string
+          p_pairing_code_sha256: string
+          p_request_id?: string
+        }
+        Returns: Json
+      }
+      newsroom_companion_pairing_material: {
+        Args: { p_pairing_code_sha256: string }
+        Returns: Json
+      }
+      newsroom_companion_request_accept: {
+        Args: { p_device_id: string; p_nonce: string; p_signed_at: string }
+        Returns: Json
+      }
+      newsroom_companion_start: {
+        Args: {
+          p_device_id: string
+          p_job_id: string
+          p_lease_seconds?: number
+          p_lease_token: string
+        }
+        Returns: Json
+      }
+      newsroom_connector_authorize: {
+        Args: {
+          p_connector_type: string
+          p_display_name: string
+          p_execution_mode: string
+          p_idempotency_key: string
+          p_investigation_id: string
+          p_local_root_id: string
+          p_oauth_client_id: string
+          p_pkce_code_challenge: string
+          p_request_id?: string
+          p_selected_remote_ids: string[]
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_connector_authorize_bound: {
+        Args: {
+          p_connector_type: string
+          p_device_id: string
+          p_display_name: string
+          p_execution_mode: string
+          p_idempotency_key: string
+          p_investigation_id: string
+          p_local_root_id: string
+          p_oauth_client_id: string
+          p_pkce_code_challenge: string
+          p_request_id?: string
+          p_selected_remote_ids: string[]
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_connector_disconnect: {
+        Args: {
+          p_connector_id: string
+          p_idempotency_key: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_connector_job_create: {
+        Args: {
+          p_connector_id: string
+          p_idempotency_key: string
+          p_input: Json
+          p_oauth_client_id: string
+          p_operation: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_connector_list: {
+        Args: {
+          p_investigation_id: string
+          p_oauth_client_id: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_create_investigation: {
+        Args: {
+          p_encryption_mode: string
+          p_idempotency_key: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_slug: string
+          p_subject: string
+          p_summary: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      newsroom_device_list: {
+        Args: { p_oauth_client_id: string; p_subject: string }
+        Returns: Json
+      }
+      newsroom_device_pairing_begin: {
+        Args: {
+          p_age_recipient: string
+          p_fingerprint: string
+          p_idempotency_key: string
+          p_key_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_request_public_key: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_device_revoke: {
+        Args: {
+          p_device_id: string
+          p_idempotency_key: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_diagram_create: {
+        Args: {
+          p_idempotency_key: string
+          p_investigation_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_scene_ciphertext: string
+          p_scene_json: Json
+          p_subject: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      newsroom_diagram_export:
+        | {
+            Args: {
+              p_diagram_id: string
+              p_expected_scene_sha256: string
+              p_expected_version: number
+              p_format: string
+              p_idempotency_key: string
+              p_oauth_client_id: string
+              p_request_id?: string
+              p_subject: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_diagram_id: string
+              p_format: string
+              p_idempotency_key: string
+              p_oauth_client_id: string
+              p_request_id?: string
+              p_subject: string
+            }
+            Returns: Json
+          }
+      newsroom_diagram_export_complete: {
+        Args: {
+          p_export_sha256: string
+          p_idempotency_key: string
+          p_job_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_size_bytes: number
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_diagram_get: {
+        Args: {
+          p_diagram_id: string
+          p_oauth_client_id: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_diagram_get_version: {
+        Args: {
+          p_diagram_id: string
+          p_oauth_client_id: string
+          p_subject: string
+          p_version?: number
+        }
+        Returns: Json
+      }
+      newsroom_diagram_image_authorize: {
+        Args: {
+          p_evidence_version_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_diagram_image_candidates: {
+        Args: {
+          p_investigation_id: string
+          p_limit?: number
+          p_oauth_client_id: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_diagram_list: {
+        Args: {
+          p_investigation_id: string
+          p_limit?: number
+          p_oauth_client_id: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_diagram_reference_set: {
+        Args: {
+          p_diagram_version_id: string
+          p_investigation_id: string
+          p_references: Json
+          p_scene_json: Json
+        }
+        Returns: undefined
+      }
+      newsroom_diagram_save:
+        | {
+            Args: {
+              p_diagram_id: string
+              p_expected_version: number
+              p_idempotency_key: string
+              p_oauth_client_id: string
+              p_request_id?: string
+              p_scene_ciphertext: string
+              p_scene_json: Json
+              p_subject: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_diagram_id: string
+              p_expected_version: number
+              p_idempotency_key: string
+              p_oauth_client_id: string
+              p_references: Json
+              p_request_id?: string
+              p_scene_ciphertext: string
+              p_scene_json: Json
+              p_subject: string
+            }
+            Returns: Json
+          }
+      newsroom_diagram_scene_image_bindings_valid: {
+        Args: { p_scene: Json }
+        Returns: boolean
+      }
+      newsroom_dispute_create: {
+        Args: {
+          p_assertion_id: string
+          p_evidence_uri: string
+          p_idempotency_key: string
+          p_oauth_client_id: string
+          p_reason: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_drive_managed_remote_id: {
+        Args: { p_local_object_id: string }
+        Returns: string
+      }
+      newsroom_drive_oauth_abort: {
+        Args: { p_oauth_state: string; p_reason: string; p_request_id?: string }
+        Returns: Json
+      }
+      newsroom_drive_oauth_code_complete: {
+        Args: {
+          p_connector_id: string
+          p_material_reference: string
+          p_oauth_state: string
+          p_provider_subject: string
+          p_request_id?: string
+          p_secret_reference: string
+        }
+        Returns: Json
+      }
+      newsroom_drive_oauth_material_attach: {
+        Args: {
+          p_connector_id: string
+          p_material_reference: string
+          p_oauth_state: string
+          p_request_id?: string
+        }
+        Returns: Json
+      }
+      newsroom_drive_oauth_pending: {
+        Args: { p_oauth_state: string }
+        Returns: Json
+      }
+      newsroom_drive_picker_context: {
+        Args: {
+          p_connector_id: string
+          p_oauth_client_id: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_drive_secret_rotate: {
+        Args: {
+          p_actor?: string
+          p_connector_id: string
+          p_new_reference: string
+          p_old_reference: string
+        }
+        Returns: Json
+      }
+      newsroom_drive_selection_complete: {
+        Args: {
+          p_connector_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_selected_files: Json
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_drive_watch_receive: {
+        Args: {
+          p_channel_id: string
+          p_channel_token: string
+          p_message_number: string
+          p_resource_id: string
+          p_resource_state: string
+        }
+        Returns: Json
+      }
+      newsroom_e2ee_envelope_add: {
+        Args: {
+          p_age_envelope: string
+          p_device_id: string
+          p_evidence_version_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_e2ee_member_activate: {
+        Args: {
+          p_device_id: string
+          p_evidence_set_sha256: string
+          p_investigation_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_signed_receipt: string
+          p_subject: string
+          p_target_editor_id: string
+        }
+        Returns: Json
+      }
+      newsroom_evidence_annotate: {
+        Args: {
+          p_body: string
+          p_body_ciphertext: string
+          p_evidence_version_id: string
+          p_idempotency_key: string
+          p_locator: Json
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+          p_supersedes_annotation_id: string
+          p_tags: string[]
+        }
+        Returns: Json
+      }
+      newsroom_evidence_get: {
+        Args: {
+          p_evidence_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+          p_version?: number
+        }
+        Returns: Json
+      }
+      newsroom_evidence_key_prepare_begin: {
+        Args: {
+          p_idempotency_key: string
+          p_investigation_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_evidence_key_prepare_complete: {
+        Args: {
+          p_allocation_id: string
+          p_encryption_context: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+          p_wrapped_key_ref: string
+        }
+        Returns: Json
+      }
+      newsroom_evidence_search: {
+        Args: {
+          p_investigation_id: string
+          p_limit?: number
+          p_oauth_client_id: string
+          p_query: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_evidence_upload_begin: {
+        Args: {
+          p_idempotency_key: string
+          p_investigation_id: string
+          p_metadata: Json
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_evidence_upload_commit: {
+        Args: {
+          p_idempotency_key: string
+          p_metadata: Json
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+          p_upload_id: string
+          p_upload_token: string
+        }
+        Returns: Json
+      }
+      newsroom_evidence_upload_inspection: {
+        Args: { p_upload_id: string }
+        Returns: Json
+      }
+      newsroom_get_investigation: {
+        Args: {
+          p_investigation_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_job_cancel: {
+        Args: {
+          p_idempotency_key: string
+          p_job_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_job_get: {
+        Args: { p_job_id: string; p_oauth_client_id: string; p_subject: string }
+        Returns: Json
+      }
+      newsroom_list_investigations: {
+        Args: {
+          p_limit?: number
+          p_oauth_client_id: string
+          p_offset?: number
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_record_evidence_check: {
+        Args: {
+          p_actor_type: string
+          p_check_type: string
+          p_detail: Json
+          p_device_id: string
+          p_evidence_version_id: string
+          p_input_sha256: string
+          p_passed: boolean
+          p_signed_result: string
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_require_editor: {
+        Args: {
+          p_oauth_client_id: string
+          p_permission: string
+          p_subject: string
+        }
+        Returns: string
+      }
+      newsroom_require_membership: {
+        Args: {
+          p_allowed_roles: string[]
+          p_editor_id: string
+          p_investigation_id: string
+        }
+        Returns: string
+      }
+      newsroom_review_queue_get: {
+        Args: {
+          p_investigation_id: string
+          p_limit?: number
+          p_oauth_client_id: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_review_record: {
+        Args: {
+          p_changeset_id: string
+          p_decision: string
+          p_idempotency_key: string
+          p_notes: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_set_member: {
+        Args: {
+          p_access_state: string
+          p_expires_at: string
+          p_idempotency_key: string
+          p_investigation_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_role: string
+          p_subject: string
+          p_target_editor_id: string
+        }
+        Returns: Json
+      }
+      newsroom_sync_plan_create: {
+        Args: {
+          p_connector_id: string
+          p_direction: string
+          p_idempotency_key: string
+          p_items: Json
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_requested_permissions: string[]
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_sync_run: {
+        Args: {
+          p_confirmation: boolean
+          p_idempotency_key: string
+          p_oauth_client_id: string
+          p_plan_hash: string
+          p_plan_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_sync_watch_set: {
+        Args: {
+          p_connector_id: string
+          p_enabled: boolean
+          p_idempotency_key: string
+          p_interval_seconds: number
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      newsroom_update_investigation: {
+        Args: {
+          p_expected_version: number
+          p_idempotency_key: string
+          p_investigation_id: string
+          p_oauth_client_id: string
+          p_request_id?: string
+          p_status: string
+          p_subject: string
+          p_summary: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      newsroom_verify_audit_chain: {
+        Args: { p_investigation_id: string }
+        Returns: Json
+      }
+      newsroom_worker_analysis_result: {
+        Args: {
+          p_job_id: string
+          p_lease_token: string
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_complete: {
+        Args: {
+          p_job_id: string
+          p_lease_token: string
+          p_result: Json
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_drive_apply_sync_result: {
+        Args: {
+          p_job_id: string
+          p_lease_token: string
+          p_result: Json
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_drive_complete: {
+        Args: {
+          p_job_id: string
+          p_lease_token: string
+          p_result: Json
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_drive_context: {
+        Args: {
+          p_job_id: string
+          p_lease_token: string
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_drive_secret_rotate: {
+        Args: {
+          p_connector_id: string
+          p_job_id: string
+          p_lease_token: string
+          p_new_reference: string
+          p_old_reference: string
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_drive_watch_complete: {
+        Args: {
+          p_job_id: string
+          p_lease_token: string
+          p_result: Json
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_drive_watch_context: {
+        Args: {
+          p_job_id: string
+          p_lease_token: string
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_evidence_context: {
+        Args: {
+          p_job_id: string
+          p_lease_token: string
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_fail: {
+        Args: {
+          p_error: Json
+          p_job_id: string
+          p_lease_token: string
+          p_retry_delay_seconds?: number
+          p_retryable: boolean
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_heartbeat: {
+        Args: {
+          p_job_id: string
+          p_lease_seconds?: number
+          p_lease_token: string
+          p_progress: Json
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_lease: {
+        Args: {
+          p_job_types: string[]
+          p_lease_seconds?: number
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_record_evidence_check: {
+        Args: {
+          p_check_type: string
+          p_detail: Json
+          p_input_sha256: string
+          p_job_id: string
+          p_lease_token: string
+          p_passed: boolean
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_start: {
+        Args: {
+          p_job_id: string
+          p_lease_seconds?: number
+          p_lease_token: string
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_store_text_chunks: {
+        Args: {
+          p_chunks: Json
+          p_job_id: string
+          p_lease_token: string
+          p_parser_version: string
+          p_worker_identity: string
+        }
+        Returns: Json
+      }
+      newsroom_worker_token_hash: { Args: { p_token: string }; Returns: string }
+      newsroom_zotero_managed_remote_id: {
+        Args: { p_local_object_id: string }
+        Returns: string
+      }
+      submit_mcp_relationship_proposals: {
+        Args: {
+          p_evidence: Json
+          p_idempotency_key: string
+          p_oauth_client_id: string
+          p_proposals: Json
+          p_request_id?: string
+          p_subject: string
+        }
+        Returns: Json
       }
     }
     Enums: {
@@ -3124,6 +6513,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       data_source_type: [

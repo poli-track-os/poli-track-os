@@ -123,6 +123,15 @@ export interface PartyMetadata {
   wikipediaUrl?: string;
 }
 
+function createPartyMetadataFallback(partyName: string, countryName: string): PartyMetadata {
+  return {
+    countryName,
+    ideologies: [],
+    leaders: [],
+    partyName,
+  };
+}
+
 function normalizeText(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
@@ -350,12 +359,7 @@ async function fetchWikipediaLeaderFallback(title: string) {
 }
 
 export async function loadPartyMetadata(partyName: string, countryName: string): Promise<PartyMetadata> {
-  const fallback: PartyMetadata = {
-    countryName,
-    ideologies: [],
-    leaders: [],
-    partyName,
-  };
+  const fallback = createPartyMetadataFallback(partyName, countryName);
 
   const match = await searchPartyEntity(partyName, countryName);
   if (!match?.id) return fallback;
@@ -401,7 +405,7 @@ export function usePartyMetadata(partyName: string | undefined, countryName: str
   return useQuery({
     queryKey: ['party-metadata', countryName || '', partyName || ''],
     enabled: Boolean(partyName && countryName && shouldFetchPartyMetadata(partyName)),
-    queryFn: () => loadPartyMetadata(partyName!, countryName!),
+    queryFn: () => createPartyMetadataFallback(partyName!, countryName!),
     staleTime: 1000 * 60 * 60 * 12,
   });
 }
@@ -412,8 +416,8 @@ export function usePartiesMetadata(countryName: string | undefined, partyNames: 
   return useQuery({
     queryKey: ['party-metadata-list', countryName || '', ...enrichablePartyNames],
     enabled: Boolean(countryName && enrichablePartyNames.length > 0),
-    queryFn: async () => {
-      const metadataList = await Promise.all(enrichablePartyNames.map((partyName) => loadPartyMetadata(partyName, countryName!)));
+    queryFn: () => {
+      const metadataList = enrichablePartyNames.map((partyName) => createPartyMetadataFallback(partyName, countryName!));
       return Object.fromEntries(metadataList.map((entry) => [entry.partyName, entry]));
     },
     staleTime: 1000 * 60 * 60 * 12,

@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { eventTypeLabels, sourceLabels } from '@/data/domain';
-import { useCountryStats } from '@/hooks/use-politicians';
+import { PUBLIC_POLITICAL_EVENT_COLUMNS, useCountryStats } from '@/hooks/use-politicians';
 import type { Tables } from '@/integrations/supabase/types';
 import { Search } from 'lucide-react';
 import { formatTimestampLabel } from '@/lib/date-display';
@@ -23,8 +23,8 @@ function useTimeline(filters: { eventType: string | null; source: string | null;
     queryKey: ['timeline', filters],
     queryFn: async () => {
       const joinClause = filters.country
-        ? '*, politicians!inner(id, name, country_code, party_name)'
-        : '*, politicians(id, name, country_code, party_name)';
+        ? `${PUBLIC_POLITICAL_EVENT_COLUMNS}, politicians!inner(id, name, country_code, party_name)` as const
+        : `${PUBLIC_POLITICAL_EVENT_COLUMNS}, politicians(id, name, country_code, party_name)` as const;
       let query = supabase
         .from('political_events')
         .select(joinClause, { count: 'exact' })

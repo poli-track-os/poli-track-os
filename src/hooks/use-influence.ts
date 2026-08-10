@@ -3,6 +3,16 @@ import { supabase } from '@/integrations/supabase/client';
 
 const db = supabase as any;
 
+const INFLUENCE_OVERVIEW_COLUMNS = 'filings_total, clients_total, actors_total, companies_total, contacts_total, money_rows_total, recorded_amount_total';
+const INFLUENCE_ACTOR_COLUMNS = 'id, entity_id, actor_kind, name, normalized_name, country_code, country_name, jurisdiction, sector, description, website, is_pep, is_state_linked, external_id, data_source, source_url, trust_level, fetched_at, created_at, updated_at';
+const INFLUENCE_CLIENT_COLUMNS = 'id, entity_id, actor_id, company_id, external_client_id, name, normalized_name, client_kind, country_code, country_name, principal_country_code, principal_country_name, sector, is_foreign_principal, data_source, source_url, trust_level, fetched_at, created_at, updated_at';
+const INFLUENCE_CONTACT_COLUMNS = 'id, filing_id, lobby_actor_id, client_id, target_politician_id, target_actor_id, target_name, target_institution, target_country_code, contact_date, contact_type, subject, location, source_url, data_source, trust_level, content_hash, fetched_at, created_at';
+const INFLUENCE_FILING_COLUMNS = 'id, filing_id, filing_type, registrant_actor_id, registrant_name, client_id, client_name, principal_country_code, principal_country_name, year, quarter, period_start, period_end, issue_areas, target_institutions, amount_reported, amount_low, amount_high, currency, description, source_url, data_source, trust_level, fetched_at, created_at, updated_at';
+const INFLUENCE_MONEY_COLUMNS = 'id, filing_id, payer_client_id, payer_actor_id, recipient_actor_id, recipient_company_id, money_type, amount_low, amount_high, amount_exact, currency, period_start, period_end, description, source_url, data_source, trust_level, content_hash, fetched_at, created_at';
+const COMPANY_COLUMNS = 'id, entity_id, name, normalized_name, dedupe_key, registry, jurisdiction_code, company_number, legal_form, status, sector, incorporation_date, dissolution_date, website, source_url, data_source, fetched_at, created_at, updated_at';
+const COMPANY_OFFICER_COLUMNS = 'id, company_id, actor_id, name, role, start_date, end_date, source_url, data_source, content_hash, fetched_at, created_at';
+const PUBLIC_AFFILIATION_COLUMNS = 'id, subject_politician_id, subject_actor_id, affiliation_type, affiliation_label, affiliation_entity_id, affiliation_actor_id, claim_text, review_status, visible, data_source, source_url, source_title, trust_level, confidence, reviewed_at, content_hash, fetched_at, created_at, updated_at';
+
 export interface InfluenceOverviewFilters {
   country?: string;
   principalCountry?: string;
@@ -119,7 +129,7 @@ export function useInfluenceOverview(filters: InfluenceOverviewFilters = {}) {
     queryFn: async () => {
       let clientsQuery = db
         .from('influence_clients')
-        .select('*')
+        .select(INFLUENCE_CLIENT_COLUMNS)
         .limit(2000);
       if (filters.country) clientsQuery = clientsQuery.eq('country_code', filters.country.toUpperCase());
       if (filters.principalCountry) clientsQuery = clientsQuery.eq('principal_country_code', filters.principalCountry.toUpperCase());
@@ -127,7 +137,7 @@ export function useInfluenceOverview(filters: InfluenceOverviewFilters = {}) {
 
       let contactsQuery = db
         .from('influence_contacts')
-        .select('*')
+        .select(INFLUENCE_CONTACT_COLUMNS)
         .limit(3000);
       if (filters.country) contactsQuery = contactsQuery.eq('target_country_code', filters.country.toUpperCase());
       if (filters.source) contactsQuery = contactsQuery.eq('data_source', filters.source);
@@ -135,7 +145,7 @@ export function useInfluenceOverview(filters: InfluenceOverviewFilters = {}) {
 
       let moneyQuery = db
         .from('influence_money')
-        .select('*')
+        .select(INFLUENCE_MONEY_COLUMNS)
         .limit(5000);
       if (filters.source) moneyQuery = moneyQuery.eq('data_source', filters.source);
 
@@ -143,7 +153,7 @@ export function useInfluenceOverview(filters: InfluenceOverviewFilters = {}) {
         clientsQuery,
         contactsQuery,
         moneyQuery,
-        db.from('influence_registry_overview').select('*').maybeSingle(),
+        db.from('influence_registry_overview').select(INFLUENCE_OVERVIEW_COLUMNS).maybeSingle(),
       ]);
       if (clientsRes.error) throw clientsRes.error;
       if (contactsRes.error) throw contactsRes.error;
@@ -207,15 +217,14 @@ export function useInfluenceOrg(id: string | undefined) {
     queryKey: ['influence-org', id],
     queryFn: async () => {
       if (!id) return null;
-      const [actorRes, clientRes, companyRes, filingsRes, contactsRes, moneyRes, officersRes, ownershipRes] = await Promise.all([
-        db.from('influence_actors').select('*').eq('id', id).maybeSingle(),
-        db.from('influence_clients').select('*').eq('id', id).maybeSingle(),
-        db.from('companies').select('*').eq('id', id).maybeSingle(),
-        db.from('influence_filings').select('*').or(`client_id.eq.${id},registrant_actor_id.eq.${id}`).limit(300),
-        db.from('influence_contacts').select('*').or(`client_id.eq.${id},lobby_actor_id.eq.${id},target_actor_id.eq.${id}`).limit(300),
-        db.from('influence_money').select('*').or(`payer_client_id.eq.${id},recipient_actor_id.eq.${id},recipient_company_id.eq.${id}`).limit(300),
-        db.from('company_officers').select('*, companies(id, name, jurisdiction_code, sector)').eq('company_id', id).limit(200),
-        db.from('beneficial_ownership').select('*').or(`owned_company_id.eq.${id},owner_actor_id.eq.${id},owner_company_id.eq.${id}`).limit(200),
+      const [actorRes, clientRes, companyRes, filingsRes, contactsRes, moneyRes, officersRes] = await Promise.all([
+        db.from('influence_actors').select(INFLUENCE_ACTOR_COLUMNS).eq('id', id).maybeSingle(),
+        db.from('influence_clients').select(INFLUENCE_CLIENT_COLUMNS).eq('id', id).maybeSingle(),
+        db.from('companies').select(COMPANY_COLUMNS).eq('id', id).maybeSingle(),
+        db.from('influence_filings').select(INFLUENCE_FILING_COLUMNS).or(`client_id.eq.${id},registrant_actor_id.eq.${id}`).limit(300),
+        db.from('influence_contacts').select(INFLUENCE_CONTACT_COLUMNS).or(`client_id.eq.${id},lobby_actor_id.eq.${id},target_actor_id.eq.${id}`).limit(300),
+        db.from('influence_money').select(INFLUENCE_MONEY_COLUMNS).or(`payer_client_id.eq.${id},recipient_actor_id.eq.${id},recipient_company_id.eq.${id}`).limit(300),
+        db.from('company_officers').select(`${COMPANY_OFFICER_COLUMNS}, companies(id, name, jurisdiction_code, sector)`).eq('company_id', id).limit(200),
       ]);
       if (actorRes.error) throw actorRes.error;
       if (clientRes.error) throw clientRes.error;
@@ -228,7 +237,8 @@ export function useInfluenceOrg(id: string | undefined) {
         contacts: (contactsRes.data || []) as InfluenceContact[],
         money: (moneyRes.data || []) as InfluenceMoney[],
         officers: officersRes.data || [],
-        ownership: ownershipRes.data || [],
+        ownership: [],
+        ownershipNotice: 'Beneficial-ownership conclusions are excluded until independently reviewed and published.',
       };
     },
     enabled: !!id,
@@ -241,12 +251,12 @@ export function useInfluencePerson(id: string | undefined) {
     queryFn: async () => {
       if (!id) return null;
       const [actorRes, contactsRes, rolesRes, affiliationsRes] = await Promise.all([
-        db.from('influence_actors').select('*').eq('id', id).maybeSingle(),
-        db.from('influence_contacts').select('*').or(`lobby_actor_id.eq.${id},target_actor_id.eq.${id},target_politician_id.eq.${id}`).limit(300),
-        db.from('company_officers').select('*, companies(id, name, jurisdiction_code, sector)').eq('actor_id', id).limit(200),
+        db.from('influence_actors').select(INFLUENCE_ACTOR_COLUMNS).eq('id', id).maybeSingle(),
+        db.from('influence_contacts').select(INFLUENCE_CONTACT_COLUMNS).or(`lobby_actor_id.eq.${id},target_actor_id.eq.${id},target_politician_id.eq.${id}`).limit(300),
+        db.from('company_officers').select(`${COMPANY_OFFICER_COLUMNS}, companies(id, name, jurisdiction_code, sector)`).eq('actor_id', id).limit(200),
         db
           .from('public_affiliations_visible')
-          .select('*')
+          .select(PUBLIC_AFFILIATION_COLUMNS)
           .or(`subject_actor_id.eq.${id},subject_politician_id.eq.${id}`)
           .eq('visible', true)
           .eq('review_status', 'approved'),
@@ -273,10 +283,10 @@ export function useInfluenceCountry(code: string | undefined) {
       if (!code) return null;
       const country = code.toUpperCase();
       const [clientsRes, filingsRes, contactsRes, moneyRes] = await Promise.all([
-        db.from('influence_clients').select('*').or(`country_code.eq.${country},principal_country_code.eq.${country}`).limit(1000),
-        db.from('influence_filings').select('*').eq('principal_country_code', country).limit(1000),
-        db.from('influence_contacts').select('*').eq('target_country_code', country).limit(1000),
-        db.from('influence_money').select('*').limit(3000),
+        db.from('influence_clients').select(INFLUENCE_CLIENT_COLUMNS).or(`country_code.eq.${country},principal_country_code.eq.${country}`).limit(1000),
+        db.from('influence_filings').select(INFLUENCE_FILING_COLUMNS).eq('principal_country_code', country).limit(1000),
+        db.from('influence_contacts').select(INFLUENCE_CONTACT_COLUMNS).eq('target_country_code', country).limit(1000),
+        db.from('influence_money').select(INFLUENCE_MONEY_COLUMNS).limit(3000),
       ]);
       if (clientsRes.error) throw clientsRes.error;
       if (filingsRes.error) throw filingsRes.error;
@@ -302,25 +312,23 @@ export function useInfluenceNetwork(seed: string | null) {
   return useQuery({
     queryKey: ['influence-network', seed],
     queryFn: async () => {
-      if (!seed) return { nodes: [], edges: [] };
-      const [contactsRes, moneyRes, officersRes, ownershipRes] = await Promise.all([
-        db.from('influence_contacts').select('*').or(`lobby_actor_id.eq.${seed},target_actor_id.eq.${seed},target_politician_id.eq.${seed},client_id.eq.${seed}`).limit(200),
-        db.from('influence_money').select('*').or(`payer_client_id.eq.${seed},recipient_actor_id.eq.${seed},recipient_company_id.eq.${seed}`).limit(200),
-        db.from('company_officers').select('*').or(`actor_id.eq.${seed},company_id.eq.${seed}`).limit(200),
-        db.from('beneficial_ownership').select('*').or(`owner_actor_id.eq.${seed},owner_company_id.eq.${seed},owned_company_id.eq.${seed}`).limit(200),
+      if (!seed) return { nodes: [], edges: [], reviewNotice: 'Beneficial-ownership conclusions are excluded until independently reviewed and published.' };
+      const [contactsRes, moneyRes, officersRes] = await Promise.all([
+        db.from('influence_contacts').select(INFLUENCE_CONTACT_COLUMNS).or(`lobby_actor_id.eq.${seed},target_actor_id.eq.${seed},target_politician_id.eq.${seed},client_id.eq.${seed}`).limit(200),
+        db.from('influence_money').select(INFLUENCE_MONEY_COLUMNS).or(`payer_client_id.eq.${seed},recipient_actor_id.eq.${seed},recipient_company_id.eq.${seed}`).limit(200),
+        db.from('company_officers').select(COMPANY_OFFICER_COLUMNS).or(`actor_id.eq.${seed},company_id.eq.${seed}`).limit(200),
       ]);
       if (contactsRes.error) throw contactsRes.error;
       if (moneyRes.error) throw moneyRes.error;
       if (officersRes.error) throw officersRes.error;
-      if (ownershipRes.error) throw ownershipRes.error;
       return {
         nodes: [{ id: seed, label: seed, kind: 'seed' }],
         edges: [
           ...((contactsRes.data || []) as InfluenceContact[]).map((row) => ({ ...row, predicate: 'met_with' })),
           ...((moneyRes.data || []) as InfluenceMoney[]).map((row) => ({ ...row, predicate: 'paid_by', amount: amount(row) })),
           ...(officersRes.data || []).map((row: any) => ({ ...row, predicate: 'officer_of' })),
-          ...(ownershipRes.data || []).map((row: any) => ({ ...row, predicate: 'beneficial_owner_of' })),
         ],
+        reviewNotice: 'Beneficial-ownership conclusions are excluded until independently reviewed and published.',
       };
     },
     enabled: !!seed,
@@ -331,21 +339,19 @@ export function useInfluenceRelationshipSummary() {
   return useQuery({
     queryKey: ['influence-relationship-summary'],
     queryFn: async () => {
-      const [contactsRes, moneyRes, officersRes, ownershipRes] = await Promise.all([
+      const [contactsRes, moneyRes, officersRes] = await Promise.all([
         db.from('influence_contacts').select('id, target_institution, target_country_code, data_source').limit(500),
         db.from('influence_money').select('id, amount_low, amount_high, amount_exact, currency, data_source').limit(500),
         db.from('company_officers').select('id, role, name, company_id, data_source').limit(500),
-        db.from('beneficial_ownership').select('id, ownership_percent, control_type, data_source').limit(500),
       ]);
       if (contactsRes.error) throw contactsRes.error;
       if (moneyRes.error) throw moneyRes.error;
       if (officersRes.error) throw officersRes.error;
-      if (ownershipRes.error) throw ownershipRes.error;
       return {
         contacts: contactsRes.data || [],
         money: moneyRes.data || [],
         officers: officersRes.data || [],
-        ownership: ownershipRes.data || [],
+        reviewNotice: 'Beneficial-ownership conclusions are excluded until independently reviewed and published.',
       };
     },
   });

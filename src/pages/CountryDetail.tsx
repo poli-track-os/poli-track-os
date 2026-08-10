@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router';
 import { ChevronDown, ExternalLink, Landmark, Search, Users, FileText } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -157,6 +157,9 @@ const CountryDetail = () => {
       }))
       .sort((left, right) => right.members.length - left.members.length || left.party.localeCompare(right.party));
   }, [actors, countryName]);
+  const trackedActorCount = country?.actorCount ?? actors.length;
+  const trackedPartyCount = country?.partyCount ?? partyGroups.length;
+  const hasPartialActorPage = actors.length < trackedActorCount;
 
   const filteredActors = deferredSearchQuery
     ? actors.filter((actor) => getActorSearchText(actor).includes(deferredSearchQuery))
@@ -401,7 +404,7 @@ const CountryDetail = () => {
                         </span>
                       )}
                       {metadata?.dataSource === 'supabase' && <span className="evidence-tag">CACHED · SUPABASE</span>}
-                      {metadata?.dataSource === 'live' && <span className="evidence-tag">LIVE LOOKUP · NOT YET CACHED</span>}
+                      {metadata?.dataSource === 'unavailable' && <span className="evidence-tag">NODE METADATA NOT YET CACHED</span>}
                     </div>
                   )}
                 </div>
@@ -411,11 +414,11 @@ const CountryDetail = () => {
             <div className="grid grid-cols-2 gap-3 w-full lg:max-w-[320px]">
               <div className="brutalist-border p-3 bg-secondary">
                 <div className="font-mono text-[10px] text-muted-foreground">ACTORS</div>
-                <div className="font-mono text-xl font-bold">{actors.length}</div>
+                <div className="font-mono text-xl font-bold">{trackedActorCount}</div>
               </div>
               <div className="brutalist-border p-3 bg-secondary">
                 <div className="font-mono text-[10px] text-muted-foreground">PARTIES</div>
-                <div className="font-mono text-xl font-bold">{partyGroups.length}</div>
+                <div className="font-mono text-xl font-bold">{trackedPartyCount}</div>
               </div>
               <div className="brutalist-border p-3 bg-secondary">
                 <div className="font-mono text-[10px] text-muted-foreground">PROPOSALS</div>
@@ -439,9 +442,21 @@ const CountryDetail = () => {
                   <h2 className="text-xs font-mono font-bold text-muted-foreground">PARLIAMENT COMPOSITION</h2>
                   <p className="text-sm mt-1">
                     {deferredSearchQuery
-                      ? `Showing ${filteredActors.length} of ${actors.length} tracked actors`
-                      : `${actors.length} tracked actors across ${partyGroups.length} parties`}
+                      ? hasPartialActorPage
+                        ? `Showing ${filteredActors.length} matches within ${actors.length} loaded actors; this node tracks ${trackedActorCount} actors in total`
+                        : `Showing ${filteredActors.length} of ${trackedActorCount} tracked actors`
+                      : hasPartialActorPage
+                        ? `Showing ${actors.length} loaded actors across ${partyGroups.length} loaded parties; this node tracks ${trackedActorCount} actors across ${trackedPartyCount} parties`
+                        : `${trackedActorCount} tracked actors across ${trackedPartyCount} parties`}
                   </p>
+                  {hasPartialActorPage && (
+                    <Link
+                      to={`/actors?country=${countryRouteId}`}
+                      className="mt-1 inline-block text-xs font-mono text-accent hover:underline"
+                    >
+                      OPEN COMPLETE COUNTRY DIRECTORY →
+                    </Link>
+                  )}
                 </div>
 
                 <div className="w-full md:max-w-sm">
@@ -781,12 +796,18 @@ const CountryDetail = () => {
               <div className="space-y-2 font-mono text-xs text-muted-foreground">
                 <div className="flex items-center justify-between gap-3">
                   <span>Tracked actors</span>
-                  <span className="text-foreground font-bold">{actors.length}</span>
+                  <span className="text-foreground font-bold">{trackedActorCount}</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span>Unique parties</span>
-                  <span className="text-foreground font-bold">{partyGroups.length}</span>
+                  <span className="text-foreground font-bold">{trackedPartyCount}</span>
                 </div>
+                {hasPartialActorPage && (
+                  <div className="flex items-center justify-between gap-3">
+                    <span>Loaded on this page</span>
+                    <span className="text-foreground font-bold">{actors.length}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-3">
                   <span>Country proposals</span>
                   <span className="text-foreground font-bold">{proposals.length}</span>

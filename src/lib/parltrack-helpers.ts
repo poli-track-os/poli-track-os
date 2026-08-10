@@ -66,17 +66,23 @@ export interface ParltrackActivity {
   mep_id?: number | string;
   REPORT?: ParltrackActivityEntry[];
   'REPORT-SHADOW'?: ParltrackActivityEntry[];
-  OPINION?: ParltrackActivityEntry[];
-  'OPINION-SHADOW'?: ParltrackActivityEntry[];
+  COMPARL?: ParltrackActivityEntry[];
+  'COMPARL-SHADOW'?: ParltrackActivityEntry[];
   MOTION?: ParltrackActivityEntry[];
-  QUESTION?: ParltrackActivityEntry[];
-  SPEECH?: ParltrackActivityEntry[];
+  IMOTION?: ParltrackActivityEntry[];
+  PRUNACT?: ParltrackActivityEntry[];
+  WQ?: ParltrackActivityEntry[];
+  OQ?: ParltrackActivityEntry[];
+  MINT?: ParltrackActivityEntry[];
+  CRE?: ParltrackActivityEntry[];
   [otherKey: string]: unknown;
 }
 
 export interface ParltrackActivityEntry {
   ts?: string;
+  date?: string;
   url?: string;
+  formats?: Array<{ type?: string; url?: string; size?: string }>;
   title?: string;
   dossiers?: string[];
   committee?: string[] | string;
@@ -375,8 +381,7 @@ export function buildVoteBundlesFromDossier(dossier: ParltrackDossier): Array<{
   });
 }
 
-// Build a political_events row from a Parltrack activity entry.
-// Used for REPORT / OPINION / MOTION / QUESTION / SPEECH entries.
+// Build a political_events row from a current or legacy Parltrack activity entry.
 // Returns null when the entry is too empty to write.
 export function buildEventRowFromActivity(
   politicianId: string,
@@ -400,13 +405,16 @@ export function buildEventRowFromActivity(
   if (!entry.title && !entry.reference) return null;
 
   const title = [entry.reference, entry.title].filter(Boolean).join(': ').slice(0, 240);
-  const sourceUrl = entry.url || `https://parltrack.org/mep/${mepExternalId}#${category}:${entry.reference || entry.title || ''}`;
-  const rawTs = entry.ts || entry.updated || null;
+  const rawSourceUrl = entry.url || entry.formats?.find((format) => format.url)?.url || null;
+  if (!rawSourceUrl) return null;
+  const sourceUrl = normalizeParltrackSourceUrl(rawSourceUrl);
+  if (!sourceUrl) return null;
+  const rawTs = entry.date || entry.ts || entry.updated || null;
   const ts = rawTs ? normalizeTimestamp(rawTs) : STABLE_UNKNOWN_TIMESTAMP;
 
   let eventType: 'legislation_sponsored' | 'speech' | 'public_statement' = 'legislation_sponsored';
-  if (category === 'SPEECH') eventType = 'speech';
-  else if (category === 'QUESTION') eventType = 'public_statement';
+  if (category === 'CRE' || category === 'SPEECH') eventType = 'speech';
+  else if (['WQ', 'OQ', 'MINT', 'QUESTION'].includes(category)) eventType = 'public_statement';
 
   const committee = Array.isArray(entry.committee) ? entry.committee.join(', ') : entry.committee || null;
   const description = [
@@ -425,7 +433,7 @@ export function buildEventRowFromActivity(
     source_url: sourceUrl,
     event_timestamp: ts,
     valid_from: ts,
-    raw_data: { category, committee, reference: entry.reference, dossiers: entry.dossiers, term: entry.term },
+    raw_data: { category, committee, reference: entry.reference, dossiers: entry.dossiers, term: entry.term, source_date: rawTs },
     evidence_count: 1,
     trust_level: 1,
     entities: committee ? [`#${committee}`] : [],
@@ -434,6 +442,21 @@ export function buildEventRowFromActivity(
 
 export const STABLE_UNKNOWN_TIMESTAMP = '1970-01-01T00:00:00Z';
 
+function normalizeParltrackSourceUrl(raw: string): string | null {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    if (parsed.protocol === 'http:' && (
+      parsed.hostname === 'europarl.europa.eu'
+      || parsed.hostname.endsWith('.europarl.europa.eu')
+    )) parsed.protocol = 'https:';
+    if (parsed.protocol !== 'https:') return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function normalizeTimestamp(raw: string): string {
   // Parltrack uses various formats: "2024-01-15", "2024-01-15T14:30:00",
   // "2024-01-15 14:30:00+02:00". Convert to ISO UTC.
@@ -441,7 +464,12 @@ export function normalizeTimestamp(raw: string): string {
   if (!trimmed) return STABLE_UNKNOWN_TIMESTAMP;
   // Accept YYYY-MM-DD as midnight UTC.
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return `${trimmed}T00:00:00Z`;
-  const d = new Date(trimmed);
+  // Parltrack's dump uses timezone-less ISO datetimes for its `date` fields.
+  // Parse those as UTC so results do not shift with the collector host locale.
+  const normalized = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(trimmed)
+    ? `${trimmed.replace(' ', 'T')}Z`
+    : trimmed;
+  const d = new Date(normalized);
   if (Number.isNaN(d.getTime())) return STABLE_UNKNOWN_TIMESTAMP;
   return d.toISOString();
 }
@@ -451,7 +479,14 @@ export function* iterateActivityEntries(activity: ParltrackActivity): Generator<
   category: string;
   entry: ParltrackActivityEntry;
 }> {
-  const interesting = ['REPORT', 'REPORT-SHADOW', 'OPINION', 'OPINION-SHADOW', 'MOTION', 'QUESTION', 'SPEECH'];
+  const interesting = [
+    'REPORT', 'REPORT-SHADOW',
+    'COMPARL', 'COMPARL-SHADOW',
+    'MOTION', 'IMOTION', 'PRUNACT',
+    'WQ', 'OQ', 'MINT', 'CRE',
+    // Backward-compatible aliases used by older Parltrack exports.
+    'OPINION', 'OPINION-SHADOW', 'QUESTION', 'SPEECH',
+  ];
   for (const cat of interesting) {
     const arr = (activity as unknown as Record<string, unknown>)[cat];
     if (!Array.isArray(arr)) continue;

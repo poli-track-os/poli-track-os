@@ -1,4 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.112.0";
+import type { Database, TablesInsert } from "../../../src/integrations/supabase/types.ts";
 import { loadCountryMetadata, type CountryMetadata } from "../../../src/lib/country-metadata-live.ts";
 
 const corsHeaders = {
@@ -38,7 +39,7 @@ function isMeaningfulMetadata(metadata: CountryMetadata) {
 }
 
 async function loadTrackedCountries(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient<Database>,
   requestedCode?: string,
   requestedName?: string,
 ) {
@@ -91,7 +92,10 @@ async function loadTrackedCountries(
   return existingCountry ? [{ country_code: existingCountry.country_code, country_name: existingCountry.country_name }] : [];
 }
 
-function buildCountryMetadataRow(metadata: CountryMetadata, syncedAt: string) {
+function buildCountryMetadataRow(
+  metadata: CountryMetadata,
+  syncedAt: string,
+): TablesInsert<"country_metadata"> {
   return {
     country_code: metadata.countryCode,
     country_name: metadata.countryName,
@@ -105,11 +109,18 @@ function buildCountryMetadataRow(metadata: CountryMetadata, syncedAt: string) {
     head_of_government: metadata.headOfGovernment ?? null,
     population: metadata.population ?? null,
     area_km2: metadata.areaKm2 ?? null,
-    coordinates: metadata.coordinates ?? null,
+    coordinates: metadata.coordinates
+      ? { lat: metadata.coordinates.lat, lon: metadata.coordinates.lon }
+      : null,
     flag_emoji: metadata.flagEmoji,
     flag_image_url: metadata.flagImageUrl ?? null,
     locator_map_url: metadata.locatorMapUrl ?? null,
-    officeholders: metadata.officeholders ?? [],
+    officeholders: (metadata.officeholders ?? []).map((officeholder) => ({
+      office: officeholder.office,
+      personName: officeholder.personName,
+      ...(officeholder.personEntityId ? { personEntityId: officeholder.personEntityId } : {}),
+      ...(officeholder.personUrl ? { personUrl: officeholder.personUrl } : {}),
+    })),
     source_updated_at: syncedAt,
   };
 }
@@ -128,7 +139,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  const supabase = createClient(supabaseUrl, serviceRoleKey);
+  const supabase = createClient<Database>(supabaseUrl, serviceRoleKey);
   const requestBody = req.method === "POST"
     ? await req.json().catch(() => ({}))
     : {};

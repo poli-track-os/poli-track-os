@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CountryDetail from '@/pages/CountryDetail';
 
@@ -233,7 +233,6 @@ describe('CountryDetail page', () => {
   function renderPage() {
     return render(
       <MemoryRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
         initialEntries={['/country/de']}
       >
         <Routes>
@@ -284,6 +283,32 @@ describe('CountryDetail page', () => {
     });
   });
 
+  it('uses authoritative totals and discloses a partial actor page', () => {
+    useCountryStatsMock.mockReturnValue({
+      data: [
+        {
+          code: 'DE',
+          name: 'Germany',
+          continent: 'Europe',
+          actorCount: 2004,
+          partyCount: 34,
+          parties: ['SPD', 'CDU'],
+        },
+      ],
+    });
+
+    renderPage();
+
+    expect(screen.getByText('Showing 3 loaded actors across 2 loaded parties; this node tracks 2004 actors across 34 parties')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'OPEN COMPLETE COUNTRY DIRECTORY →' })).toHaveAttribute(
+      'href',
+      '/actors?country=de',
+    );
+    expect(screen.getAllByText('2004').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('34').length).toBeGreaterThan(0);
+    expect(screen.getByText('Loaded on this page').parentElement).toHaveTextContent('3');
+  });
+
   it('derives a readable name from the Wikipedia link when Wikidata only returns an entity id', () => {
     useCountryMetadataMock.mockReturnValue({
       data: {
@@ -305,7 +330,6 @@ describe('CountryDetail page', () => {
 
     render(
       <MemoryRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
         initialEntries={['/country/pt']}
       >
         <Routes>
@@ -383,7 +407,6 @@ describe('CountryDetail page', () => {
 
     render(
       <MemoryRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
         initialEntries={['/country/cy']}
       >
         <Routes>

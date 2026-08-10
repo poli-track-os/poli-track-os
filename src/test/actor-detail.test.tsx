@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import ActorDetail from '@/pages/ActorDetail';
 import { resolvePoliticalPosition } from '@/lib/political-positioning';
@@ -69,7 +69,12 @@ vi.mock('@/hooks/use-politicians', () => ({
     data: mockPosition,
   }),
   useAllPositions: () => ({ data: [] }),
-  usePoliticianAssociates: () => ({ data: [] }),
+}));
+
+vi.mock('@/hooks/use-public-directory', () => ({
+  usePublicPositionGroups: () => ({
+    data: { items: [], memberCount: 0, sourceGroupCount: 0, truncated: false },
+  }),
 }));
 
 vi.mock('@/hooks/use-proposals', () => ({
@@ -142,7 +147,6 @@ function renderActorDetail() {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
         initialEntries={['/actors/ventura']}
       >
         <Routes>
@@ -183,7 +187,7 @@ describe('ActorDetail page', () => {
     expect(screen.queryByText(/^neutral$/i)).not.toBeInTheDocument();
   });
 
-  it('falls back to live Wikipedia summary data when the stored row is empty', async () => {
+  it('does not make a live Wikipedia fallback part of the actor profile', async () => {
     mockPolitician = {
       ...baseMockPolitician,
       photoUrl: undefined,
@@ -215,9 +219,11 @@ describe('ActorDetail page', () => {
 
     renderActorDetail();
 
-    expect(await screen.findByText('Live Wikipedia fallback biography.')).toBeInTheDocument();
-    expect(screen.getByText('Portuguese politician and lawyer')).toBeInTheDocument();
-    expect(screen.getByAltText('André Ventura')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'André Ventura' })).toBeInTheDocument();
+    expect(screen.queryByText('Live Wikipedia fallback biography.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Portuguese politician and lawyer')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('André Ventura')).not.toBeInTheDocument();
+    expect(mockWikipediaFallback).not.toHaveBeenCalled();
   });
 
   it('renders dossier context for sparse actors even without events or finances', async () => {
@@ -236,11 +242,16 @@ describe('ActorDetail page', () => {
 
     renderActorDetail();
 
-    expect(await screen.findByText('PROFILE DOSSIER')).toBeInTheDocument();
-    expect(screen.getByText('COUNTRY CONTEXT')).toBeInTheDocument();
-    expect(screen.getByText('PARTY CONTEXT')).toBeInTheDocument();
+    const dossier = await screen.findByRole('region', { name: 'PROFILE DOSSIER' });
+    const dossierSections = screen.getByTestId('profile-dossier-sections');
+    expect(dossierSections).toHaveClass('space-y-4');
+    expect(dossierSections).not.toHaveClass('grid');
+    expect(dossier).toContainElement(screen.getByRole('region', { name: 'OFFICE RECORD' }));
+    expect(dossier).toContainElement(screen.getByRole('region', { name: 'COUNTRY CONTEXT' }));
+    expect(dossier).toContainElement(screen.getByRole('region', { name: 'PARTY CONTEXT' }));
     expect(screen.getByText('RECORD SOURCES')).toBeInTheDocument();
     expect(screen.getByText('COVERAGE SNAPSHOT')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('Inferred associations are excluded until independently reviewed and published with evidence.');
     expect(screen.getByText('Lisbon')).toBeInTheDocument();
     expect(screen.getByText('Chega is a Portuguese right-wing populist political party.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Head of state Marcelo Rebelo de Sousa' })).toHaveAttribute(

@@ -2,7 +2,7 @@
 // out to the full /budgets explorer. Uses the same hooks as Budgets.tsx
 // so the data is shared in the React Query cache.
 
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { ResponsiveContainer, BarChart, Bar, Cell, XAxis, YAxis, Tooltip } from 'recharts';
 import {
   buildBreakdownForYear,

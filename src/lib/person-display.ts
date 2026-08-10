@@ -36,6 +36,13 @@ export function resolvePersonName(personName: string | undefined, wikipediaUrl?:
   return deriveNameFromWikipediaUrl(wikipediaUrl);
 }
 
+export function getSourceAnchoredPersonName(personName: string | undefined, wikipediaUrl?: string) {
+  const sourceTitle = deriveNameFromWikipediaUrl(wikipediaUrl)
+    ?.replace(/\s+\([^)]*\)$/, '')
+    .trim();
+  return sourceTitle || resolvePersonName(personName, wikipediaUrl);
+}
+
 export function getDisplayPersonName(personName: string | undefined, wikipediaUrl?: string, fallback = 'Unresolved profile') {
   return resolvePersonName(personName, wikipediaUrl) || fallback;
 }

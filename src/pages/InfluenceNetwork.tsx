@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { useInfluenceNetwork } from '@/hooks/use-influence';
@@ -15,8 +15,11 @@ const InfluenceNetwork = () => {
         <Link to="/influence" className="font-mono text-xs text-accent hover:underline">← Influence registry</Link>
         <div className="brutalist-border-b pb-2 my-6">
           <h1 className="text-lg font-extrabold tracking-tight">INFLUENCE NETWORK</h1>
-          <p className="text-xs font-mono text-muted-foreground mt-1">One-hop influence edges for contacts, payments, officers, and ownership.</p>
+          <p className="text-xs font-mono text-muted-foreground mt-1">One-hop influence edges for disclosed contacts, payments, and company officers.</p>
         </div>
+        <p className="font-mono text-xs text-muted-foreground brutalist-border p-3 mb-6 bg-card" role="note">
+          {data?.reviewNotice || 'Beneficial-ownership conclusions are excluded until independently reviewed and published.'}
+        </p>
         <div className="brutalist-border p-3 mb-6 flex gap-2">
           <input
             value={seed || ''}

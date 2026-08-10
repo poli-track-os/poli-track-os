@@ -1,4 +1,4 @@
-import { decodeWikipediaTitle, deriveNameFromWikipediaUrl, resolvePersonName } from './person-display.ts';
+import { decodeWikipediaTitle, getSourceAnchoredPersonName } from './person-display.ts';
 
 const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
 const WIKIDATA_QUERY = 'https://query.wikidata.org/sparql';
@@ -70,7 +70,7 @@ export interface CountryMetadata {
   officeholders?: CountryOfficeholder[];
   sourceUpdatedAt?: string;
   databaseUpdatedAt?: string;
-  dataSource?: 'supabase' | 'live';
+  dataSource?: 'supabase' | 'unavailable';
 }
 
 interface WikidataSearchResult {
@@ -433,7 +433,7 @@ async function fetchCountryOfficeholders(countryEntityId: string, options?: Coun
         const office = binding.positionLabel?.value;
         const personEntityId = binding.holder?.value ? extractEntityId(binding.holder.value) : undefined;
         const personUrl = binding.article?.value;
-        const personName = resolvePersonName(binding.holderLabel?.value, personUrl);
+        const personName = getSourceAnchoredPersonName(binding.holderLabel?.value, personUrl);
         if (!office || !shouldIncludeOffice(office)) return null;
 
         const normalizedOffice = normalizeOfficeLabel(office);
@@ -455,7 +455,7 @@ async function fetchCountryOfficeholders(countryEntityId: string, options?: Coun
     const unresolvedIds = (data.results?.bindings || [])
       .map((binding) => {
         const personEntityId = binding.holder?.value ? extractEntityId(binding.holder.value) : undefined;
-        const resolvedName = resolvePersonName(binding.holderLabel?.value, binding.article?.value);
+        const resolvedName = getSourceAnchoredPersonName(binding.holderLabel?.value, binding.article?.value);
         return !resolvedName && personEntityId ? personEntityId : null;
       })
       .filter((value): value is string => Boolean(value));
@@ -468,7 +468,7 @@ async function fetchCountryOfficeholders(countryEntityId: string, options?: Coun
 
         const fallback = entry.personEntityId ? unresolvedBasics[entry.personEntityId] : undefined;
         const personUrl = entry.personUrl || fallback?.wikipediaUrl;
-        const personName = fallback?.label || deriveNameFromWikipediaUrl(personUrl);
+        const personName = getSourceAnchoredPersonName(fallback?.label, personUrl);
         if (!personName) return null;
 
         return {
@@ -567,7 +567,10 @@ export async function loadCountryMetadata(
     headOfStateId
       ? {
           office: 'Head of State',
-          personName: basics[headOfStateId]?.label || deriveNameFromWikipediaUrl(basics[headOfStateId]?.wikipediaUrl) || '',
+          personName: getSourceAnchoredPersonName(
+            basics[headOfStateId]?.label,
+            basics[headOfStateId]?.wikipediaUrl,
+          ) || '',
           personEntityId: headOfStateId,
           personUrl: basics[headOfStateId]?.wikipediaUrl,
         }
@@ -575,7 +578,10 @@ export async function loadCountryMetadata(
     headOfGovernmentId
       ? {
           office: 'Head of Government',
-          personName: basics[headOfGovernmentId]?.label || deriveNameFromWikipediaUrl(basics[headOfGovernmentId]?.wikipediaUrl) || '',
+          personName: getSourceAnchoredPersonName(
+            basics[headOfGovernmentId]?.label,
+            basics[headOfGovernmentId]?.wikipediaUrl,
+          ) || '',
           personEntityId: headOfGovernmentId,
           personUrl: basics[headOfGovernmentId]?.wikipediaUrl,
         }
@@ -609,8 +615,12 @@ export async function loadCountryMetadata(
     description: summaryData?.description,
     summary: summaryData?.extract || articleData.summary,
     capital: capitalId ? basics[capitalId]?.label : undefined,
-    headOfState: headOfStateId ? basics[headOfStateId]?.label || deriveNameFromWikipediaUrl(basics[headOfStateId]?.wikipediaUrl) : undefined,
-    headOfGovernment: headOfGovernmentId ? basics[headOfGovernmentId]?.label || deriveNameFromWikipediaUrl(basics[headOfGovernmentId]?.wikipediaUrl) : undefined,
+    headOfState: headOfStateId
+      ? getSourceAnchoredPersonName(basics[headOfStateId]?.label, basics[headOfStateId]?.wikipediaUrl)
+      : undefined,
+    headOfGovernment: headOfGovernmentId
+      ? getSourceAnchoredPersonName(basics[headOfGovernmentId]?.label, basics[headOfGovernmentId]?.wikipediaUrl)
+      : undefined,
     population: getQuantity(entity, 'P1082'),
     areaKm2: getQuantity(entity, 'P2046'),
     coordinates: summaryData?.coordinates || articleData.coordinates || getCoordinateValue(entity),

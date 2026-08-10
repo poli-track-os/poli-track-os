@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+tor-bootstrap-health
+hostname=$(tr -d '\r\n' </var/lib/tor/onion-service/hostname)
+[ "${#hostname}" -eq 62 ]
+case "$hostname" in
+  *.onion) ;;
+  *) exit 1 ;;
+esac

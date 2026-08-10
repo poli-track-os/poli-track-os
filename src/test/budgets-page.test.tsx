@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Budgets from '@/pages/Budgets';
 
@@ -277,7 +277,6 @@ describe('Budgets page', () => {
   it('renders the global statistics mode with cross-country sections', async () => {
     render(
       <MemoryRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
         initialEntries={['/budgets?view=global']}
       >
         <Routes>

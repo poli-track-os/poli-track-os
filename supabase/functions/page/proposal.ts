@@ -40,6 +40,7 @@ export async function handleProposal(ctx: EnvelopeContext, params: Record<string
           "id, politician_id, event_type, title, description, event_timestamp, source, source_url, entities",
         )
         .contains("entities", [p.entity_id as string])
+        .eq("pending_review", false)
         .order("event_timestamp", { ascending: false })
         .limit(50)
       : Promise.resolve({ data: [], error: null }),
@@ -50,6 +51,7 @@ export async function handleProposal(ctx: EnvelopeContext, params: Record<string
           "id, politician_id, event_type, title, description, event_timestamp, source, source_url, entities",
         )
         .ilike("title", `%${proposalTitle.slice(0, 60)}%`)
+        .eq("pending_review", false)
         .order("event_timestamp", { ascending: false })
         .limit(20)
       : Promise.resolve({ data: [], error: null }),

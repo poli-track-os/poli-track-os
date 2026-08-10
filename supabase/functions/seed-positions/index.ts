@@ -1,4 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient } from "npm:@supabase/supabase-js@2.112.0";
+import type { Database, TablesInsert } from "../../../src/integrations/supabase/types.ts";
 import { buildEstimatedPoliticalPosition } from "../../../src/lib/political-positioning.ts";
 
 function serializeError(e: unknown): string {
@@ -55,7 +56,7 @@ Deno.serve(async (req) => {
     // Keep defaults when no JSON body is provided.
   }
 
-  const supabase = createClient(
+  const supabase = createClient<Database>(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
@@ -107,10 +108,10 @@ Deno.serve(async (req) => {
         politician.country_code,
       );
 
-      const row = estimatedPosition
+      const row: TablesInsert<"politician_positions"> = estimatedPosition
         ? {
-            politician_id: politician.id,
             ...estimatedPosition,
+            politician_id: politician.id,
           }
         : buildUnclassifiedPositionRow(politician.id);
 

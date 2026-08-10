@@ -1,0 +1,143 @@
+name: poli-track-onion
+
+services:
+  gateway:
+    build:
+      context: ../caddy
+      dockerfile: Dockerfile
+    image: poli-track/caddy:local
+    user: "65532:101"
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POLI_TRACK_MCP_UPSTREAM_ORIGIN: "${POLI_TRACK_MCP_UPSTREAM_ORIGIN:-https://zygnkwyogazhwxfeatfc.supabase.co}"
+      POLI_TRACK_MCP_UPSTREAM_HOST: "${POLI_TRACK_MCP_UPSTREAM_HOST:-zygnkwyogazhwxfeatfc.supabase.co}"
+      POLI_TRACK_MCP_UPSTREAM_PATH: "${POLI_TRACK_MCP_UPSTREAM_PATH:-/functions/v1/mcp}"
+      XDG_CONFIG_HOME: /tmp/caddy/config
+      XDG_DATA_HOME: /tmp/caddy/data
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - onion-socket:/run/poli-track
+    tmpfs:
+      - /tmp:uid=65532,gid=65532,mode=0700
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /run/poli-track/mcp.sock && grep -Fq /run/poli-track/mcp.sock /proc/net/unix"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+    pids_limit: 64
+    mem_limit: 128m
+    networks:
+      - onion
+
+  tor:
+    build:
+      context: ../tor
+      dockerfile: Dockerfile
+    image: poli-track/tor:local
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      gateway:
+        condition: service_healthy
+    volumes:
+      - tor-data:/var/lib/tor/data
+      - onion-keys:/var/lib/tor/onion-service
+      - onion-socket:/run/poli-track
+      - ./torrc:/etc/tor/torrc:ro
+    tmpfs:
+      - /tmp:uid=100,gid=101,mode=0700
+    healthcheck:
+      test: ["CMD", "tor-onion-bootstrap-health"]
+      interval: 15s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+    pids_limit: 128
+    mem_limit: 256m
+    networks:
+      - onion
+
+  onion-probe:
+    build:
+      context: ../tor
+      dockerfile: Dockerfile
+    image: poli-track/tor:local
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["-f", "/etc/tor/torrc"]
+    depends_on:
+      tor:
+        condition: service_healthy
+    volumes:
+      - onion-probe-data:/var/lib/tor/data
+      - onion-keys:/var/lib/tor/onion-service:ro
+      - ../tor/torrc.probe:/etc/tor/torrc:ro
+    tmpfs:
+      - /tmp:uid=100,gid=101,mode=0700
+    healthcheck:
+      test: ["CMD", "tor-onion-probe-health"]
+      interval: 30s
+      timeout: 30s
+      retries: 20
+      start_period: 15s
+    pids_limit: 128
+    mem_limit: 256m
+    networks:
+      - probe
+
+  collector-tor:
+    profiles: ["collector"]
+    build:
+      context: ../tor
+      dockerfile: Dockerfile
+    image: poli-track/tor:local
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["-f", "/etc/tor/torrc"]
+    ports:
+      - "127.0.0.1:19050:9050"
+    volumes:
+      - tor-client-data:/var/lib/tor/data
+      - ./torrc.client:/etc/tor/torrc:ro
+    tmpfs:
+      - /tmp:uid=100,gid=101,mode=0700
+    healthcheck:
+      test: ["CMD", "tor-bootstrap-health"]
+      interval: 15s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    pids_limit: 128
+    mem_limit: 256m
+    networks:
+      - collector
+
+networks:
+  onion:
+  collector:
+  probe:
+
+volumes:
+  tor-data:
+  onion-keys:
+  onion-socket:
+  tor-client-data:
+  onion-probe-data:

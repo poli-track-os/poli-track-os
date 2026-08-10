@@ -10,6 +10,16 @@
 
 import { handle, ok, fail, intParam, type EnvelopeContext, type ProvenanceEntry } from "../_shared/envelope.ts";
 
+const OVERVIEW_COLUMNS = "filings_total, clients_total, actors_total, companies_total, contacts_total, money_rows_total, recorded_amount_total";
+const ACTOR_COLUMNS = "id, entity_id, actor_kind, name, normalized_name, country_code, country_name, jurisdiction, sector, description, website, is_pep, is_state_linked, external_id, data_source, source_url, trust_level, fetched_at, created_at, updated_at";
+const CLIENT_COLUMNS = "id, entity_id, actor_id, company_id, external_client_id, name, normalized_name, client_kind, country_code, country_name, principal_country_code, principal_country_name, sector, is_foreign_principal, data_source, source_url, trust_level, fetched_at, created_at, updated_at";
+const CONTACT_COLUMNS = "id, filing_id, lobby_actor_id, client_id, target_politician_id, target_actor_id, target_name, target_institution, target_country_code, contact_date, contact_type, subject, location, source_url, data_source, trust_level, content_hash, fetched_at, created_at";
+const FILING_COLUMNS = "id, filing_id, filing_type, registrant_actor_id, registrant_name, client_id, client_name, principal_country_code, principal_country_name, year, quarter, period_start, period_end, issue_areas, target_institutions, amount_reported, amount_low, amount_high, currency, description, source_url, data_source, trust_level, fetched_at, created_at, updated_at";
+const MONEY_COLUMNS = "id, filing_id, payer_client_id, payer_actor_id, recipient_actor_id, recipient_company_id, money_type, amount_low, amount_high, amount_exact, currency, period_start, period_end, description, source_url, data_source, trust_level, content_hash, fetched_at, created_at";
+const COMPANY_COLUMNS = "id, entity_id, name, normalized_name, dedupe_key, registry, jurisdiction_code, company_number, legal_form, status, sector, incorporation_date, dissolution_date, website, source_url, data_source, fetched_at, created_at, updated_at";
+const OFFICER_COLUMNS = "id, company_id, actor_id, name, role, start_date, end_date, source_url, data_source, content_hash, fetched_at, created_at";
+const PUBLIC_AFFILIATION_COLUMNS = "id, subject_politician_id, subject_actor_id, affiliation_type, affiliation_label, affiliation_entity_id, affiliation_actor_id, claim_text, review_status, visible, data_source, source_url, source_title, trust_level, confidence, reviewed_at, content_hash, fetched_at, created_at, updated_at";
+
 type MoneyRow = {
   id: string;
   payer_client_id: string | null;
@@ -118,7 +128,7 @@ async function handleOverview(ctx: EnvelopeContext) {
     clientsQ,
     moneyQ,
     contactsQ,
-    supabase.from("influence_registry_overview").select("*").maybeSingle(),
+    supabase.from("influence_registry_overview").select(OVERVIEW_COLUMNS).maybeSingle(),
   ]);
 
   if (clientsRes.error) return fail("QUERY_FAILED", clientsRes.error.message, 500);
@@ -201,21 +211,20 @@ async function handleOverview(ctx: EnvelopeContext) {
 async function handleOrg(ctx: EnvelopeContext, id: string) {
   const { supabase } = ctx;
   const [actorRes, clientRes, companyRes] = await Promise.all([
-    supabase.from("influence_actors").select("*").eq("id", id).maybeSingle(),
-    supabase.from("influence_clients").select("*").eq("id", id).maybeSingle(),
-    supabase.from("companies").select("*").eq("id", id).maybeSingle(),
+    supabase.from("influence_actors").select(ACTOR_COLUMNS).eq("id", id).maybeSingle(),
+    supabase.from("influence_clients").select(CLIENT_COLUMNS).eq("id", id).maybeSingle(),
+    supabase.from("companies").select(COMPANY_COLUMNS).eq("id", id).maybeSingle(),
   ]);
   if (actorRes.error) return fail("QUERY_FAILED", actorRes.error.message, 500);
   if (clientRes.error) return fail("QUERY_FAILED", clientRes.error.message, 500);
   if (companyRes.error) return fail("QUERY_FAILED", companyRes.error.message, 500);
   if (!actorRes.data && !clientRes.data && !companyRes.data) return fail("NOT_FOUND", `influence org ${id} not found`, 404);
 
-  const [moneyRes, filingsRes, contactsRes, officersRes, ownershipRes] = await Promise.all([
-    supabase.from("influence_money").select("*").or(`payer_client_id.eq.${id},recipient_actor_id.eq.${id},recipient_company_id.eq.${id}`).limit(500),
-    supabase.from("influence_filings").select("*").or(`client_id.eq.${id},registrant_actor_id.eq.${id}`).limit(500),
-    supabase.from("influence_contacts").select("*").or(`client_id.eq.${id},lobby_actor_id.eq.${id},target_actor_id.eq.${id}`).limit(500),
-    supabase.from("company_officers").select("*").eq("company_id", id).limit(200),
-    supabase.from("beneficial_ownership").select("*").or(`owned_company_id.eq.${id},owner_actor_id.eq.${id},owner_company_id.eq.${id}`).limit(200),
+  const [moneyRes, filingsRes, contactsRes, officersRes] = await Promise.all([
+    supabase.from("influence_money").select(MONEY_COLUMNS).or(`payer_client_id.eq.${id},recipient_actor_id.eq.${id},recipient_company_id.eq.${id}`).limit(500),
+    supabase.from("influence_filings").select(FILING_COLUMNS).or(`client_id.eq.${id},registrant_actor_id.eq.${id}`).limit(500),
+    supabase.from("influence_contacts").select(CONTACT_COLUMNS).or(`client_id.eq.${id},lobby_actor_id.eq.${id},target_actor_id.eq.${id}`).limit(500),
+    supabase.from("company_officers").select(OFFICER_COLUMNS).eq("company_id", id).limit(200),
   ]);
 
   return ok(
@@ -227,7 +236,8 @@ async function handleOrg(ctx: EnvelopeContext, id: string) {
       filings: filingsRes.data || [],
       contacts: contactsRes.data || [],
       officers: officersRes.data || [],
-      ownership: ownershipRes.data || [],
+      ownership: [],
+      ownership_notice: "Beneficial-ownership conclusions are excluded until independently reviewed and published.",
     },
     {
       cacheTtlSeconds: 600,
@@ -244,7 +254,7 @@ async function handleOrg(ctx: EnvelopeContext, id: string) {
 async function handlePerson(ctx: EnvelopeContext, id: string) {
   const { supabase } = ctx;
   const [actorRes, politicianRes] = await Promise.all([
-    supabase.from("influence_actors").select("*").eq("id", id).maybeSingle(),
+    supabase.from("influence_actors").select(ACTOR_COLUMNS).eq("id", id).maybeSingle(),
     supabase.from("politicians").select("id, name, country_code, country_name, party_name, role, source_url").eq("id", id).maybeSingle(),
   ]);
   if (actorRes.error) return fail("QUERY_FAILED", actorRes.error.message, 500);
@@ -252,11 +262,11 @@ async function handlePerson(ctx: EnvelopeContext, id: string) {
   if (!actorRes.data && !politicianRes.data) return fail("NOT_FOUND", `influence person ${id} not found`, 404);
 
   const [officersRes, contactsRes, affiliationsRes] = await Promise.all([
-    supabase.from("company_officers").select("*, companies(id, name, jurisdiction_code, sector)").eq("actor_id", id).limit(200),
-    supabase.from("influence_contacts").select("*").or(`lobby_actor_id.eq.${id},target_actor_id.eq.${id},target_politician_id.eq.${id}`).limit(500),
+    supabase.from("company_officers").select(`${OFFICER_COLUMNS}, companies(id, name, jurisdiction_code, sector)`).eq("actor_id", id).limit(200),
+    supabase.from("influence_contacts").select(CONTACT_COLUMNS).or(`lobby_actor_id.eq.${id},target_actor_id.eq.${id},target_politician_id.eq.${id}`).limit(500),
     supabase
       .from("public_affiliations_visible")
-      .select("*")
+      .select(PUBLIC_AFFILIATION_COLUMNS)
       .or(`subject_actor_id.eq.${id},subject_politician_id.eq.${id}`)
       .eq("visible", true)
       .eq("review_status", "approved"),
@@ -287,10 +297,10 @@ async function handleCountry(ctx: EnvelopeContext, code: string) {
   const country = code.toUpperCase();
   const { supabase } = ctx;
   const [clientsRes, filingsRes, contactsRes, moneyRes] = await Promise.all([
-    supabase.from("influence_clients").select("*").or(`country_code.eq.${country},principal_country_code.eq.${country}`).limit(1000),
-    supabase.from("influence_filings").select("*").eq("principal_country_code", country).limit(1000),
-    supabase.from("influence_contacts").select("*").eq("target_country_code", country).limit(1000),
-    supabase.from("influence_money").select("*").limit(3000),
+    supabase.from("influence_clients").select(CLIENT_COLUMNS).or(`country_code.eq.${country},principal_country_code.eq.${country}`).limit(1000),
+    supabase.from("influence_filings").select(FILING_COLUMNS).eq("principal_country_code", country).limit(1000),
+    supabase.from("influence_contacts").select(CONTACT_COLUMNS).eq("target_country_code", country).limit(1000),
+    supabase.from("influence_money").select(MONEY_COLUMNS).limit(3000),
   ]);
   if (clientsRes.error) return fail("QUERY_FAILED", clientsRes.error.message, 500);
   if (filingsRes.error) return fail("QUERY_FAILED", filingsRes.error.message, 500);
@@ -328,14 +338,13 @@ async function handleNetwork(ctx: EnvelopeContext) {
   const seed = url.searchParams.get("seed");
   if (!seed) return fail("MISSING_PARAM", "query param 'seed' is required", 400);
 
-  const [actorRes, clientRes, companyRes, contactRes, moneyRes, officerRes, ownershipRes] = await Promise.all([
+  const [actorRes, clientRes, companyRes, contactRes, moneyRes, officerRes] = await Promise.all([
     supabase.from("influence_actors").select("id, name, actor_kind, country_code").eq("id", seed).maybeSingle(),
     supabase.from("influence_clients").select("id, name, client_kind, country_code, principal_country_code").eq("id", seed).maybeSingle(),
     supabase.from("companies").select("id, name, jurisdiction_code, sector").eq("id", seed).maybeSingle(),
-    supabase.from("influence_contacts").select("*").or(`lobby_actor_id.eq.${seed},target_actor_id.eq.${seed},target_politician_id.eq.${seed},client_id.eq.${seed}`).limit(200),
-    supabase.from("influence_money").select("*").or(`payer_client_id.eq.${seed},recipient_actor_id.eq.${seed},recipient_company_id.eq.${seed}`).limit(200),
-    supabase.from("company_officers").select("*").or(`actor_id.eq.${seed},company_id.eq.${seed}`).limit(200),
-    supabase.from("beneficial_ownership").select("*").or(`owner_actor_id.eq.${seed},owner_company_id.eq.${seed},owned_company_id.eq.${seed}`).limit(200),
+    supabase.from("influence_contacts").select(CONTACT_COLUMNS).or(`lobby_actor_id.eq.${seed},target_actor_id.eq.${seed},target_politician_id.eq.${seed},client_id.eq.${seed}`).limit(200),
+    supabase.from("influence_money").select(MONEY_COLUMNS).or(`payer_client_id.eq.${seed},recipient_actor_id.eq.${seed},recipient_company_id.eq.${seed}`).limit(200),
+    supabase.from("company_officers").select(OFFICER_COLUMNS).or(`actor_id.eq.${seed},company_id.eq.${seed}`).limit(200),
   ]);
 
   const seedNode = actorRes.data || clientRes.data || companyRes.data;
@@ -363,16 +372,13 @@ async function handleNetwork(ctx: EnvelopeContext) {
     if (row.company_id) nodes.set(row.company_id as string, { id: row.company_id, label: row.company_id, kind: "company", depth: 1 });
     edges.push({ source: row.actor_id || seed, target: row.company_id || seed, predicate: "officer_of", role: row.role, source_url: row.source_url });
   }
-  for (const row of (ownershipRes.data || []) as Array<Record<string, unknown>>) {
-    const owner = (row.owner_actor_id || row.owner_company_id) as string | null;
-    const owned = row.owned_company_id as string | null;
-    if (owner) nodes.set(owner, { id: owner, label: owner, kind: "owner", depth: 1 });
-    if (owned) nodes.set(owned, { id: owned, label: owned, kind: "company", depth: 1 });
-    edges.push({ source: owner || seed, target: owned || seed, predicate: "beneficial_owner_of", ownership_percent: row.ownership_percent, source_url: row.source_url });
-  }
-
   return ok(
-    { seed: seedNode, nodes: [...nodes.values()], edges },
+    {
+      seed: seedNode,
+      nodes: [...nodes.values()],
+      edges,
+      review_notice: "Beneficial-ownership conclusions are excluded until independently reviewed and published.",
+    },
     {
       cacheTtlSeconds: 300,
       rowCounts: { nodes: nodes.size, edges: edges.length },

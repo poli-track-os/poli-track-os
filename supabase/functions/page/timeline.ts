@@ -39,12 +39,14 @@ export async function handleTimeline(ctx: EnvelopeContext) {
   const to = url.searchParams.get("to");
   const limit = Math.min(Math.max(intParam(url, "limit", 50), 1), 200);
   const cursorRaw = url.searchParams.get("cursor");
+  const selection = country
+    ? "id, politician_id, event_type, title, description, event_timestamp, source, source_url, source_handle, sentiment, evidence_count, trust_level, entities, politicians!inner(country_code, country_name)"
+    : "id, politician_id, event_type, title, description, event_timestamp, source, source_url, source_handle, sentiment, evidence_count, trust_level, entities";
 
   let q = supabase
     .from("political_events")
-    .select(
-      "id, politician_id, event_type, title, description, event_timestamp, source, source_url, source_handle, sentiment, evidence_count, trust_level, entities",
-    )
+    .select(selection)
+    .eq("pending_review", false)
     .order("event_timestamp", { ascending: false })
     .order("id", { ascending: false })
     .limit(limit + 1);
@@ -56,9 +58,6 @@ export async function handleTimeline(ctx: EnvelopeContext) {
 
   if (country) {
     q = q.eq("politicians.country_code", country);
-    q = q.select(
-      "id, politician_id, event_type, title, description, event_timestamp, source, source_url, source_handle, sentiment, evidence_count, trust_level, entities, politicians!inner(country_code, country_name)",
-    );
   }
 
   if (cursorRaw) {
@@ -70,7 +69,7 @@ export async function handleTimeline(ctx: EnvelopeContext) {
   const { data, error } = await q;
   if (error) return fail("QUERY_FAILED", error.message, 500);
 
-  const rows = (data || []) as Array<{ id: string; event_timestamp: string } & Record<string, unknown>>;
+  const rows = (data || []) as unknown as Array<{ id: string; event_timestamp: string } & Record<string, unknown>>;
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
   const next = hasMore

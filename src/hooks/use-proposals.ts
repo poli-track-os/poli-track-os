@@ -6,6 +6,9 @@ const DEFAULT_PROPOSAL_LIST_PAGE_SIZE = 1000;
 const PROPOSALS_LIST_STALE_TIME_MS = 1000 * 60 * 5;
 const PROPOSALS_STATS_STALE_TIME_MS = 1000 * 60 * 30;
 const PROPOSALS_CACHE_TIME_MS = 1000 * 60 * 60;
+const PUBLIC_VOTE_EVENT_COLUMNS = 'id, proposal_id, source_event_id, chamber, vote_method, happened_at, result, for_count, against_count, abstain_count, absent_count, total_eligible, total_cast, quorum_required, quorum_reached, source_url, created_at, updated_at' as const;
+const PUBLIC_VOTE_GROUP_COLUMNS = 'id, proposal_id, event_id, source_group_id, group_type, group_name, for_count, against_count, abstain_count, absent_count, created_at, updated_at' as const;
+const PUBLIC_VOTE_RECORD_COLUMNS = 'id, proposal_id, event_id, source_record_id, politician_id, voter_name, party, vote_position, confidence, created_at, updated_at' as const;
 
 export interface DbProposal {
   id: string;
@@ -146,7 +149,7 @@ export function useProposalVotes(id: string | undefined) {
       if (!id) return null;
       const { data: events, error: eventsError } = await supabase
         .from('proposal_vote_events')
-        .select('*')
+        .select(PUBLIC_VOTE_EVENT_COLUMNS)
         .eq('proposal_id', id)
         .order('happened_at', { ascending: false, nullsFirst: false });
       if (eventsError) throw eventsError;
@@ -165,8 +168,8 @@ export function useProposalVotes(id: string | undefined) {
 
       const eventIds = voteEvents.map((event) => event.id);
       const [{ data: groups, error: groupsError }, { data: records, error: recordsError }] = await Promise.all([
-        supabase.from('proposal_vote_groups').select('*').in('event_id', eventIds),
-        supabase.from('proposal_vote_records').select('*').in('event_id', eventIds),
+        supabase.from('proposal_vote_groups').select(PUBLIC_VOTE_GROUP_COLUMNS).in('event_id', eventIds),
+        supabase.from('proposal_vote_records').select(PUBLIC_VOTE_RECORD_COLUMNS).in('event_id', eventIds),
       ]);
       if (groupsError) throw groupsError;
       if (recordsError) throw recordsError;

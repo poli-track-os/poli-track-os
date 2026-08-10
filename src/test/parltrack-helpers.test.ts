@@ -83,6 +83,25 @@ describe("buildEventRowFromActivity", () => {
     expect(row!.event_type).toBe("speech");
   });
 
+  it("maps the live Parltrack CRE and WQ category names and reads their date field", () => {
+    const speech = buildEventRowFromActivity("pol-1", "12345", "CRE", {
+      date: "2026-04-12T14:30:00",
+      title: "Debate on budget oversight",
+      url: "http://www.europarl.europa.eu/doceo/document/CRE-10-2026-04-12_EN.html",
+    });
+    const question = buildEventRowFromActivity("pol-1", "12345", "WQ", {
+      date: "2026-03-01T00:00:00",
+      reference: "E-000123/2026",
+      title: "Written question on fisheries policy",
+      url: "https://www.europarl.europa.eu/doceo/document/E-10-2026-000123_EN.html",
+    });
+    expect(speech?.event_type).toBe("speech");
+    expect(speech?.event_timestamp).toBe("2026-04-12T14:30:00.000Z");
+    expect(speech?.source_url).toMatch(/^https:\/\/www\.europarl\.europa\.eu\//);
+    expect(question?.event_type).toBe("public_statement");
+    expect(question?.event_timestamp).toBe("2026-03-01T00:00:00.000Z");
+  });
+
   it("uses public_statement for QUESTION entries", () => {
     const row = buildEventRowFromActivity("pol-1", "12345", "QUESTION", {
       ts: "2024-03-01",
@@ -101,8 +120,30 @@ describe("buildEventRowFromActivity", () => {
     const row = buildEventRowFromActivity("pol-1", "12345", "REPORT", {
       title: "unknown date",
       reference: "A9-0099/2024",
+      url: "https://www.europarl.europa.eu/doceo/document/A-9-2024-0099_EN.html",
     });
     expect(row!.event_timestamp).toBe(STABLE_UNKNOWN_TIMESTAMP);
+  });
+
+  it("uses a direct format URL and rejects entries without an exact source link", () => {
+    const withFormat = buildEventRowFromActivity("pol-1", "12345", "COMPARL", {
+      date: "2025-06-01T00:00:00",
+      title: "Committee opinion",
+      formats: [{ type: "PDF", url: "https://www.europarl.europa.eu/example.pdf" }],
+    });
+    expect(withFormat?.source_url).toBe("https://www.europarl.europa.eu/example.pdf");
+    expect(buildEventRowFromActivity("pol-1", "12345", "WEXP", {
+      date: "2025-06-01T00:00:00",
+      title: "Explanation of vote",
+    })).toBeNull();
+  });
+
+  it("rejects non-HTTPS evidence links outside the known Parliament upgrade path", () => {
+    expect(buildEventRowFromActivity("pol-1", "12345", "WQ", {
+      date: "2025-06-01T00:00:00",
+      title: "Unencrypted external evidence",
+      url: "http://example.test/evidence",
+    })).toBeNull();
   });
 });
 
@@ -113,11 +154,12 @@ describe("iterateActivityEntries", () => {
       REPORT: [{ ts: "2024-01-15", title: "R1" }],
       'REPORT-SHADOW': [{ ts: "2024-02-10", title: "RS1" }],
       SPEECH: [{ ts: "2024-03-05", title: "S1" }, { ts: "2024-04-01", title: "S2" }],
+      WQ: [{ date: "2024-04-02", title: "Q1" }],
       UNKNOWN_CATEGORY: [{ title: "ignored" }],
     } as unknown as ParltrackActivity;
     const entries = Array.from(iterateActivityEntries(activity));
-    expect(entries).toHaveLength(4);
-    expect(entries.map((e) => e.category)).toEqual(["REPORT", "REPORT-SHADOW", "SPEECH", "SPEECH"]);
+    expect(entries).toHaveLength(5);
+    expect(entries.map((e) => e.category)).toEqual(["REPORT", "REPORT-SHADOW", "WQ", "SPEECH", "SPEECH"]);
   });
 });
 

@@ -2,11 +2,27 @@
 
 Model Context Protocol server for [Poli-Track](https://github.com/poli-track-os/poli-track-os) — the open-source EU political data explorer.
 
-Exposes 11 tools, 4 prompts, and 1 resource to any MCP-compatible LLM client (Claude Desktop, Cursor, VS Code Copilot via MCP extensions, custom agents). All data is public and read-only. The server is a thin wrapper over the [Poli-Track HTTP API](../docs/api.md); no database credentials are needed.
+Exposes 11 public read tools, 4 prompts, and 1 resource to MCP-compatible LLM
+clients. Supplying `POLI_TRACK_ACCESS_TOKEN` adds one OAuth-protected,
+proposal-only writer. The writer cannot publish or directly edit graph data.
 
-## Install
+> **Pre-alpha release status:** the source-checkout stdio server works. The npm
+> package is not published, and the Supabase remote function must be deployed
+> and verified separately. Do not advertise either as live until its release
+> check succeeds.
 
-### Claude Desktop / Cursor (stdio)
+## Run from source
+
+Build the stdio server:
+
+```bash
+cd mcp-server
+npm ci
+npm run build
+```
+
+Configure Claude Desktop or Cursor with the absolute path to the built entry
+point:
 
 Add this to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
 
@@ -14,27 +30,34 @@ Add this to `~/Library/Application Support/Claude/claude_desktop_config.json` (m
 {
   "mcpServers": {
     "poli-track": {
-      "command": "npx",
-      "args": ["-y", "@poli-track-os/mcp-server"],
+      "command": "node",
+      "args": ["/absolute/path/to/poli-track-os/mcp-server/dist/stdio.js"],
       "env": {
-        "POLI_TRACK_API_BASE": "https://zygnkwyogazhwxfeatfc.supabase.co/functions/v1"
+        "POLI_TRACK_API_BASE": "https://zygnkwyogazhwxfeatfc.supabase.co/functions/v1",
+        "POLI_TRACK_ACCESS_TOKEN": "optional-short-lived-oauth-token"
       }
     }
   }
 }
 ```
 
-Restart Claude Desktop. The `poli-track` server should appear with 11 tools and 4 prompts.
+Restart the client. The server should expose 11 tools without a token and 12
+with a valid proposal token.
+
+After `@poli-track-os/mcp-server` is actually published, the command can be
+replaced with `npx -y @poli-track-os/mcp-server`.
 
 ### Remote HTTP (Streamable HTTP transport)
 
-If your MCP client supports remote HTTP servers, point it at:
+After the Supabase `mcp` function is deployed, the expected endpoint is:
 
 ```
 https://zygnkwyogazhwxfeatfc.supabase.co/functions/v1/mcp
 ```
 
-Stateless, no auth required for reasonable volume.
+Verify it with a real `tools/list` request before distributing the URL. Both
+checked-in transports use the official SDK v2 and MCP protocol `2026-07-28`.
+The remote OAuth/migration/functions still require deployment.
 
 ## Tools
 
@@ -51,6 +74,7 @@ Stateless, no auth required for reasonable volume.
 | `search_entities` | Global search across the canonical graph. |
 | `get_timeline` | Paginated keyset-sorted stream of political events. |
 | `get_graph` | Bounded BFS graph slice rooted at a canonical entity. |
+| `relationships_propose` | OAuth-only evidence and relationship proposals; always quarantined. |
 
 ## Prompts
 

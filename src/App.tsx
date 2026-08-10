@@ -1,7 +1,8 @@
 import { Suspense, lazy } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router";
 import { ThemeModeProvider } from "./components/ThemeModeProvider";
+import NewsroomAccessGate from "./components/NewsroomAccessGate";
 import { useThemeMode } from "./hooks/use-theme-mode";
 
 const Index = lazy(() => import("./pages/Index.tsx"));
@@ -24,6 +25,8 @@ const InfluenceCountryDetail = lazy(() => import("./pages/InfluenceCountryDetail
 const InfluenceNetwork = lazy(() => import("./pages/InfluenceNetwork.tsx"));
 const Timeline = lazy(() => import("./pages/Timeline.tsx"));
 const Sources = lazy(() => import("./pages/Sources.tsx"));
+const Newsroom = lazy(() => import("./pages/Newsroom.tsx"));
+const NewsroomCanvas = lazy(() => import("./pages/NewsroomCanvas.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 const queryClient = new QueryClient({
@@ -45,7 +48,7 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeModeProvider theme={theme} toggleTheme={toggleTheme}>
-        <BrowserRouter basename={routerBase} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <BrowserRouter basename={routerBase}>
           <Suspense
             fallback={
               <div className="container py-8 font-mono text-sm text-muted-foreground">
@@ -74,6 +77,9 @@ const App = () => {
               <Route path="/timeline" element={<Timeline />} />
               <Route path="/sources" element={<Sources />} />
               <Route path="/about" element={<About />} />
+              <Route path="/newsroom/investigations/:id/canvas" element={<NewsroomAccessGate><NewsroomCanvas /></NewsroomAccessGate>} />
+              <Route path="/newsroom/investigations/:id/:section" element={<NewsroomAccessGate><Newsroom /></NewsroomAccessGate>} />
+              <Route path="/newsroom/*" element={<NewsroomAccessGate><Newsroom /></NewsroomAccessGate>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

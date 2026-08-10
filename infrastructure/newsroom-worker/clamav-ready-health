@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+
+daemon_version=$(clamdscan --version 2>/dev/null) || {
+  echo "ClamAV readiness: clamd did not return its loaded signature version." >&2
+  exit 1
+}
+disk_version=$(freshclam --version 2>/dev/null) || {
+  echo "ClamAV readiness: the on-disk signature version could not be read." >&2
+  exit 1
+}
+
+daemon_database=$(printf '%s\n' "$daemon_version" | cut -d/ -f2)
+disk_database=$(printf '%s\n' "$disk_version" | cut -d/ -f2)
+
+case "$daemon_database" in
+  ''|*[!0-9]*)
+    echo "ClamAV readiness: clamd returned an invalid signature version." >&2
+    exit 1
+    ;;
+esac
+case "$disk_database" in
+  ''|*[!0-9]*)
+    echo "ClamAV readiness: freshclam returned an invalid signature version." >&2
+    exit 1
+    ;;
+esac
+
+if [ "$daemon_database" -eq "$disk_database" ]; then
+  exit 0
+fi
+
+if [ "$daemon_database" -lt "$disk_database" ]; then
+  if clamdscan --reload >/dev/null 2>&1; then
+    echo "ClamAV readiness: requested reload from signature $daemon_database to $disk_database." >&2
+  else
+    echo "ClamAV readiness: failed to request reload from signature $daemon_database to $disk_database." >&2
+  fi
+  exit 1
+fi
+
+echo "ClamAV readiness: loaded signature $daemon_database is newer than on-disk signature $disk_database." >&2
+exit 1

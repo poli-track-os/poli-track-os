@@ -7,25 +7,7 @@
     <title>Poli Track | EU Political Data Explorer</title>
     <meta name="application-name" content="Poli Track" />
     <meta name="theme-color" content="#f4efe2" />
-    <script>
-      (() => {
-        try {
-          const storageKey = 'poli-track-theme';
-          const stored = window.localStorage.getItem(storageKey);
-          const systemDark =
-            typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const theme = stored === 'dark' || stored === 'light' ? stored : systemDark ? 'dark' : 'light';
-          const root = document.documentElement;
-          root.classList.toggle('dark', theme === 'dark');
-          root.style.colorScheme = theme;
-          const themeMeta = document.querySelector('meta[name="theme-color"]');
-          if (themeMeta) {
-            themeMeta.setAttribute('content', theme === 'dark' ? '#14191f' : '#f4efe2');
-          }
-        } catch {}
-      })();
-    </script>
+    <script src="%BASE_URL%theme-bootstrap.js"></script>
     <meta
       name="description"
       content="Open-source EU political data explorer for proposals, politicians, relationships, and comparative civic datasets."
@@ -49,6 +31,7 @@
 
   <body>
     <div id="root"></div>
+    <script src="%BASE_URL%runtime-config.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

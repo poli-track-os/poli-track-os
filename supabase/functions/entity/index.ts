@@ -44,6 +44,7 @@ Deno.serve((req) => handle(req, async ({ supabase, url, accept }) => {
         "predicate, object_id, valid_from, valid_to, role, entities!relationships_object_id_fkey(id, kind, canonical_name, slug)",
       )
       .eq("subject_id", entity.id)
+      .eq("pending_review", false)
       .limit(200),
     supabase
       .from("relationships")
@@ -51,6 +52,7 @@ Deno.serve((req) => handle(req, async ({ supabase, url, accept }) => {
         "predicate, subject_id, valid_from, valid_to, entities!relationships_subject_id_fkey(id, kind, canonical_name, slug)",
       )
       .eq("object_id", entity.id)
+      .eq("pending_review", false)
       .limit(200),
   ]);
 
@@ -72,6 +74,7 @@ Deno.serve((req) => handle(req, async ({ supabase, url, accept }) => {
         .from("political_events")
         .select("event_type, title, event_timestamp, source, source_url")
         .eq("politician_id", (pol as { id: string }).id)
+        .eq("pending_review", false)
         .order("event_timestamp", { ascending: false })
         .limit(20);
       recentEvents = (events || []) as typeof recentEvents;
@@ -82,7 +85,7 @@ Deno.serve((req) => handle(req, async ({ supabase, url, accept }) => {
     entity: entity as EntityCardInput["entity"],
     aliases: (aliases || []) as EntityCardInput["aliases"],
     claims: (claims || []) as EntityCardInput["claims"],
-    relationshipsOut: ((relsOut || []) as Array<{
+    relationshipsOut: ((relsOut || []) as unknown as Array<{
       predicate: string;
       valid_from: string | null;
       valid_to: string | null;
@@ -95,7 +98,7 @@ Deno.serve((req) => handle(req, async ({ supabase, url, accept }) => {
       role: r.role,
       object: r.entities,
     })),
-    relationshipsIn: ((relsIn || []) as Array<{
+    relationshipsIn: ((relsIn || []) as unknown as Array<{
       predicate: string;
       valid_from: string | null;
       valid_to: string | null;

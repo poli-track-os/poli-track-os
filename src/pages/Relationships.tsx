@@ -1,10 +1,15 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
-import { usePoliticians, useCountryStats, useAllPositions } from '@/hooks/use-politicians';
+import { useCountryStats } from '@/hooks/use-politicians';
+import {
+  usePublicPartyGroups,
+  usePublicPositionGroups,
+  type PublicPartyGroup,
+} from '@/hooks/use-public-directory';
 import { formatInfluenceAmount, useInfluenceRelationshipSummary } from '@/hooks/use-influence';
-import { IDEOLOGY_COLORS, getIdeologyFamily } from '@/lib/political-positioning';
+import { IDEOLOGY_COLORS } from '@/lib/political-positioning';
 import { ProvenanceBar } from '@/components/SourceBadge';
 
 type ViewMode = 'clusters' | 'connections' | 'tree' | 'influence';
@@ -48,19 +53,21 @@ const Relationships = () => {
 };
 
 const InfluenceRelationshipsView = () => {
-  const [edgeType, setEdgeType] = useState<'all' | 'contacts' | 'money' | 'officers' | 'ownership'>('all');
+  const [edgeType, setEdgeType] = useState<'all' | 'contacts' | 'money' | 'officers'>('all');
   const { data, isLoading } = useInfluenceRelationshipSummary();
   const sections = [
     { key: 'contacts', label: 'CONTACTS', count: data?.contacts.length || 0 },
     { key: 'money', label: 'MONEY', count: data?.money.length || 0 },
     { key: 'officers', label: 'OFFICERS', count: data?.officers.length || 0 },
-    { key: 'ownership', label: 'OWNERSHIP', count: data?.ownership.length || 0 },
   ] as const;
 
   return (
     <div className="space-y-6">
       <p className="font-mono text-xs text-muted-foreground">
-        Influence graph edges from filings, payments, company roles, beneficial ownership, and disclosed contacts.
+        Influence graph edges from filings, payments, company roles, and disclosed contacts.
+      </p>
+      <p className="font-mono text-xs text-muted-foreground brutalist-border p-3 bg-card" role="note">
+        {data?.reviewNotice || 'Beneficial-ownership conclusions are excluded until independently reviewed and published.'}
       </p>
       <div className="flex gap-1 flex-wrap">
         <button onClick={() => setEdgeType('all')} className={`evidence-tag cursor-pointer ${edgeType === 'all' ? 'bg-primary text-primary-foreground' : ''}`}>ALL</button>
@@ -121,19 +128,6 @@ const InfluenceRelationshipsView = () => {
             </section>
           )}
 
-          {(edgeType === 'all' || edgeType === 'ownership') && (
-            <section className="brutalist-border p-4 bg-card">
-              <h3 className="font-mono text-xs font-bold mb-3">BENEFICIAL OWNERSHIP EDGES</h3>
-              <div className="space-y-2 max-h-[360px] overflow-auto">
-                {(data?.ownership || []).slice(0, 60).map((row: any) => (
-                  <div key={row.id} className="font-mono text-xs border-b border-border/40 pb-2">
-                    <div className="font-bold">{row.control_type || 'Ownership/control'}</div>
-                    <div className="text-muted-foreground">{row.ownership_percent ? `${row.ownership_percent}% · ` : ''}{row.data_source}</div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
         </div>
       )}
       <ProvenanceBar sources={[
@@ -145,73 +139,54 @@ const InfluenceRelationshipsView = () => {
 };
 
 const ClustersView = () => {
-  const { data: positions = [] } = useAllPositions();
-  const { data: politicians = [] } = usePoliticians();
-
-  // Group by ideology_label
-  const clusters = new Map<string, Array<{ name: string; id: string; party: string; country: string; economic: number; social: number }>>();
-  for (const pos of positions) {
-    const label = getIdeologyFamily((pos as any).ideology_label);
-    if (!clusters.has(label)) clusters.set(label, []);
-    clusters.get(label)!.push({
-      name: (pos as any).name || 'Unknown',
-      id: pos.politician_id,
-      party: (pos as any).party || '',
-      country: (pos as any).country || '',
-      economic: Number.isFinite(Number(pos.economic_score)) ? Number(pos.economic_score) : Number.NaN,
-      social: Number.isFinite(Number(pos.social_score)) ? Number(pos.social_score) : Number.NaN,
-    });
-  }
-
-  const sortedClusters = Array.from(clusters.entries()).sort((a, b) => b[1].length - a[1].length);
+  const { data, isLoading, error } = usePublicPositionGroups();
 
   return (
     <div className="space-y-6">
       <p className="font-mono text-xs text-muted-foreground mb-4">
-        Politicians grouped by ideological family based on party mapping and expert survey data. {positions.length} politicians mapped.
+        Politicians grouped by ideological family based on party mapping and expert survey data. {data?.memberCount ?? 0} politicians mapped.
       </p>
-      {sortedClusters.map(([label, members]) => {
-        const color = IDEOLOGY_COLORS[label] || 'hsl(0, 0%, 55%)';
-        const finiteEconomics = members.map((member) => member.economic).filter(Number.isFinite);
-        const finiteSocial = members.map((member) => member.social).filter(Number.isFinite);
-        const avgEcon = finiteEconomics.length > 0
-          ? finiteEconomics.reduce((sum, value) => sum + value, 0) / finiteEconomics.length
-          : null;
-        const avgSocial = finiteSocial.length > 0
-          ? finiteSocial.reduce((sum, value) => sum + value, 0) / finiteSocial.length
-          : null;
-        const countries = new Set(members.map(m => m.country));
-        const parties = new Set(members.map(m => m.party).filter(Boolean));
-
+      {isLoading && <p className="font-mono text-sm text-muted-foreground">Loading position groups...</p>}
+      {error && <p className="font-mono text-sm text-destructive" role="alert">Position groups are temporarily unavailable.</p>}
+      {data?.truncated && (
+        <p className="font-mono text-xs text-destructive" role="alert">
+          Position groups are truncated at {data.sourceGroupCount} source labels; aggregate totals may be partial.
+        </p>
+      )}
+      {!isLoading && !error && data?.items.length === 0 && (
+        <p className="font-mono text-sm text-muted-foreground">No political-position groups are available from this node.</p>
+      )}
+      {data?.items.map((cluster) => {
+        const color = IDEOLOGY_COLORS[cluster.family];
         return (
-          <div key={label} className="brutalist-border p-4">
+          <div key={cluster.family} className="brutalist-border p-4">
             <div className="flex items-center gap-3 mb-3">
               <span className="w-4 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
-              <h3 className="font-extrabold text-sm">{label.toUpperCase()}</h3>
-              <span className="evidence-tag">{members.length} politicians</span>
-              <span className="evidence-tag">{countries.size} countries</span>
-              <span className="evidence-tag">{parties.size} parties</span>
+              <h3 className="font-extrabold text-sm">{cluster.family.toUpperCase()}</h3>
+              <span className="evidence-tag">{cluster.memberCount} politicians</span>
+              <span className="evidence-tag">{cluster.countries.length} countries</span>
+              <span className="evidence-tag">{cluster.parties.length} parties</span>
             </div>
             <div className="flex gap-4 mb-3 font-mono text-xs text-muted-foreground">
-              <span>Avg economic: <strong className="text-foreground">{avgEcon === null ? '—' : avgEcon.toFixed(1)}</strong></span>
-              <span>Avg social: <strong className="text-foreground">{avgSocial === null ? '—' : avgSocial.toFixed(1)}</strong></span>
+              <span>Avg economic: <strong className="text-foreground">{cluster.averageEconomic === null ? '—' : cluster.averageEconomic.toFixed(1)}</strong></span>
+              <span>Avg social: <strong className="text-foreground">{cluster.averageSocial === null ? '—' : cluster.averageSocial.toFixed(1)}</strong></span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              {members.slice(0, 12).map(m => (
+              {cluster.members.map(member => (
                 <Link
-                  key={m.id}
-                  to={`/actors/${m.id}`}
+                  key={member.id}
+                  to={`/actors/${member.id}`}
                   className="flex items-center gap-2 p-2 rounded hover:bg-muted/50 transition-colors font-mono text-xs"
                 >
                   <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
-                  <span className="font-medium truncate">{m.name}</span>
-                  {m.party && <span className="text-muted-foreground">{m.party}</span>}
-                  <span className="evidence-tag text-[9px] ml-auto">{m.country}</span>
+                  <span className="font-medium truncate">{member.name}</span>
+                  {member.party && <span className="text-muted-foreground">{member.party}</span>}
+                  <span className="evidence-tag text-[9px] ml-auto">{member.country}</span>
                 </Link>
               ))}
-              {members.length > 12 && (
+              {cluster.memberCount > cluster.members.length && (
                 <div className="text-xs font-mono text-muted-foreground p-2">
-                  +{members.length - 12} more politicians
+                  +{cluster.memberCount - cluster.members.length} more politicians
                 </div>
               )}
             </div>
@@ -227,47 +202,65 @@ const ClustersView = () => {
 };
 
 const ConnectionsView = () => {
-  const { data: politicians = [] } = usePoliticians();
-
-  // Group politicians by party to show cross-country party connections
-  const partyGroups = new Map<string, typeof politicians>();
-  for (const p of politicians) {
-    if (!p.party) continue;
-    if (!partyGroups.has(p.party)) partyGroups.set(p.party, []);
-    partyGroups.get(p.party)!.push(p);
+  const { data, isLoading, error } = usePublicPartyGroups();
+  const affiliations = new Map<string, {
+    memberCount: number;
+    countries: Set<string>;
+    members: Map<string, { id: string; name: string; countryCode: string }>;
+  }>();
+  for (const group of data?.items ?? []) {
+    const affiliation = affiliations.get(group.partyLabel) ?? {
+      memberCount: 0,
+      countries: new Set<string>(),
+      members: new Map<string, { id: string; name: string; countryCode: string }>(),
+    };
+    affiliation.memberCount += group.memberCount;
+    affiliation.countries.add(group.countryCode);
+    group.members.forEach((member) => affiliation.members.set(member.id, {
+      id: member.id,
+      name: member.name,
+      countryCode: group.countryCode,
+    }));
+    affiliations.set(group.partyLabel, affiliation);
   }
 
-  // Only show parties with members in multiple countries
-  const crossBorderParties = Array.from(partyGroups.entries())
-    .map(([party, members]) => {
-      const countries = new Set(members.map(m => m.countryId.toUpperCase()));
-      return { party, members, countries };
-    })
-    .filter(g => g.countries.size > 1 || g.members.length > 3)
-    .sort((a, b) => b.members.length - a.members.length);
-
-  // Also show country-to-country links
-  const countryLinks = new Map<string, { countries: Set<string>; politicians: number }>();
-  for (const p of politicians) {
-    const key = p.countryId.toUpperCase();
-    if (!countryLinks.has(key)) countryLinks.set(key, { countries: new Set(), politicians: 0 });
-    countryLinks.get(key)!.politicians++;
-  }
+  const sharedAffiliations = [...affiliations.entries()]
+    .map(([party, affiliation]) => ({
+      party,
+      memberCount: affiliation.memberCount,
+      countries: [...affiliation.countries].sort(),
+      members: [...affiliation.members.values()]
+        .sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id))
+        .slice(0, 6),
+    }))
+    .filter((group) => group.countries.length > 1 || group.memberCount > 3)
+    .sort((left, right) => right.memberCount - left.memberCount || left.party.localeCompare(right.party))
+    .slice(0, 20);
 
   return (
     <div>
       <p className="font-mono text-xs text-muted-foreground mb-4">
-        Cross-border party connections and multi-country political networks. {crossBorderParties.length} party groups spanning multiple countries.
+        Shared recorded party labels across jurisdictions. Matching labels do not by themselves prove organizational coordination. {sharedAffiliations.length} groups shown.
       </p>
+      {isLoading && <p className="font-mono text-sm text-muted-foreground">Loading recorded affiliations...</p>}
+      {error && <p className="font-mono text-sm text-destructive" role="alert">Recorded affiliations are temporarily unavailable.</p>}
+      {data?.truncated && (
+        <p className="mb-4 font-mono text-xs text-destructive" role="alert">
+          Affiliation groups are truncated: {data.totalCount} exist and only the largest 500 are represented.
+        </p>
+      )}
+      {!isLoading && !error && sharedAffiliations.length === 0 && (
+        <p className="font-mono text-sm text-muted-foreground">No shared recorded affiliations are available from this node.</p>
+      )}
       <div className="space-y-3">
-        {crossBorderParties.slice(0, 20).map(({ party, members, countries }) => (
+        {sharedAffiliations.map(({ party, memberCount, members, countries }) => (
           <div key={party} className="brutalist-border p-4 hover:bg-secondary/50 transition-colors">
             <div className="flex items-center gap-3 mb-2 flex-wrap">
               <span className="font-mono text-sm font-bold">{party}</span>
-              <span className="evidence-tag">{members.length} members</span>
-              <span className="evidence-tag">{countries.size} countries</span>
+              <span className="evidence-tag">{memberCount} members</span>
+              <span className="evidence-tag">{countries.length} countries</span>
               <div className="flex gap-1">
-                {Array.from(countries).map(c => (
+                {countries.map(c => (
                   <Link key={c} to={`/country/${c.toLowerCase()}`} className="evidence-tag text-[9px] hover:underline">{c}</Link>
                 ))}
               </div>
@@ -277,61 +270,70 @@ const ConnectionsView = () => {
               <div className="flex-1 h-1.5 bg-secondary brutalist-border">
                 <div
                   className="h-full bg-primary"
-                  style={{ width: `${Math.min((members.length / 20) * 100, 100)}%` }}
+                  style={{ width: `${Math.min((memberCount / 20) * 100, 100)}%` }}
                 />
               </div>
-              <span className="font-mono text-xs text-muted-foreground">{members.length} politicians</span>
+              <span className="font-mono text-xs text-muted-foreground">{memberCount} politicians</span>
             </div>
 
             <div className="flex flex-wrap gap-1">
-              {members.slice(0, 6).map(m => (
-                <Link key={m.id} to={`/actors/${m.id}`} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted hover:bg-primary/10 transition-colors">
-                  {m.name} ({m.countryId.toUpperCase()})
+              {members.map(member => (
+                <Link key={member.id} to={`/actors/${member.id}`} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted hover:bg-primary/10 transition-colors">
+                  {member.name} ({member.countryCode})
                 </Link>
               ))}
-              {members.length > 6 && (
-                <span className="text-[10px] font-mono text-muted-foreground px-1.5 py-0.5">+{members.length - 6} more</span>
+              {memberCount > members.length && (
+                <span className="text-[10px] font-mono text-muted-foreground px-1.5 py-0.5">+{memberCount - members.length} more</span>
               )}
             </div>
           </div>
         ))}
       </div>
       <ProvenanceBar sources={[
-        { label: 'EP group membership', url: 'https://www.europarl.europa.eu/meps/en/home', type: 'official' },
-        { label: 'Party affiliation records', type: 'fact' },
+        { label: 'Recorded party affiliations', url: 'https://www.europarl.europa.eu/meps/en/home', type: 'official' },
+        { label: 'Shared labels are not inferred coordination', type: 'fact' },
       ]} />
     </div>
   );
 };
 
 const TreeView = () => {
-  const { data: politicians = [] } = usePoliticians();
-  const { data: countryStats = [] } = useCountryStats();
+  const { data: partyGroups, isLoading: groupsLoading, error: groupsError } = usePublicPartyGroups();
+  const { data: countryStats = [], isLoading: statsLoading, error: statsError } = useCountryStats();
 
   // Group by continent → country → party → politician
-  const continentMap = new Map<string, Map<string, { name: string; code: string; parties: Map<string, typeof politicians> }>>();
+  const continentMap = new Map<string, Map<string, { name: string; code: string; parties: PublicPartyGroup[] }>>();
   const countryIndex = new Map(countryStats.map((country) => [country.code, country]));
 
-  for (const p of politicians) {
-    const countryMeta = countryIndex.get(p.countryId.toUpperCase());
-    const continent = countryMeta?.continent || 'Unknown';
+  for (const group of partyGroups?.items ?? []) {
+    const countryMeta = countryIndex.get(group.countryCode);
+    const continent = countryMeta?.continent || group.continent;
     if (!continentMap.has(continent)) continentMap.set(continent, new Map());
     const countryMap = continentMap.get(continent)!;
-    const cc = p.countryId.toUpperCase();
+    const cc = group.countryCode;
     if (!countryMap.has(cc)) {
-      countryMap.set(cc, { name: countryMeta?.name || cc, code: cc, parties: new Map() });
+      countryMap.set(cc, { name: countryMeta?.name || group.countryName, code: cc, parties: [] });
     }
-    const country = countryMap.get(cc)!;
-    const partyKey = p.party || 'Independent';
-    if (!country.parties.has(partyKey)) country.parties.set(partyKey, []);
-    country.parties.get(partyKey)!.push(p);
+    countryMap.get(cc)!.parties.push(group);
   }
+
+  const totalActors = countryStats.reduce((sum, country) => sum + country.actorCount, 0);
 
   return (
     <div>
       <p className="font-mono text-xs text-muted-foreground mb-4">
-        Hierarchical view: Continent → Country → Party → Politician. {politicians.length} politicians across {countryStats.length} countries.
+        Hierarchical view: Continent → Country → recorded party affiliation → sampled politician. {totalActors} politicians across {countryStats.length} countries.
       </p>
+      {(groupsLoading || statsLoading) && <p className="font-mono text-sm text-muted-foreground">Loading affiliation tree...</p>}
+      {(groupsError || statsError) && <p className="font-mono text-sm text-destructive" role="alert">The affiliation tree is temporarily unavailable.</p>}
+      {partyGroups?.truncated && (
+        <p className="mb-4 font-mono text-xs text-destructive" role="alert">
+          The tree is partial: {partyGroups.totalCount} country/affiliation groups exist and only the largest 500 are represented.
+        </p>
+      )}
+      {!groupsLoading && !statsLoading && !groupsError && !statsError && continentMap.size === 0 && (
+        <p className="font-mono text-sm text-muted-foreground">No affiliation tree is available from this node.</p>
+      )}
       <div className="space-y-4">
         {Array.from(continentMap.entries()).map(([continent, countryMap]) => (
           <div key={continent} className="brutalist-border">
@@ -340,12 +342,12 @@ const TreeView = () => {
             </div>
             {Array.from(countryMap.entries())
               .sort((a, b) => {
-                const aCount = Array.from(a[1].parties.values()).reduce((s, p) => s + p.length, 0);
-                const bCount = Array.from(b[1].parties.values()).reduce((s, p) => s + p.length, 0);
+                const aCount = a[1].parties.reduce((sum, party) => sum + party.memberCount, 0);
+                const bCount = b[1].parties.reduce((sum, party) => sum + party.memberCount, 0);
                 return bCount - aCount;
               })
               .map(([cc, country]) => {
-                const totalActors = Array.from(country.parties.values()).reduce((s, p) => s + p.length, 0);
+                const countryActorCount = country.parties.reduce((sum, party) => sum + party.memberCount, 0);
                 return (
                   <div key={cc} className="brutalist-border-b last:border-b-0">
                     <div className="px-4 py-2 bg-secondary font-mono text-xs font-bold flex items-center gap-2">
@@ -353,30 +355,30 @@ const TreeView = () => {
                       <Link to={`/country/${cc.toLowerCase()}`} className="hover:underline">
                         {cc} {country.name}
                       </Link>
-                      <span className="evidence-tag text-[9px]">{totalActors} politicians</span>
-                      <span className="evidence-tag text-[9px]">{country.parties.size} parties</span>
+                      <span className="evidence-tag text-[9px]">{countryActorCount} politicians</span>
+                      <span className="evidence-tag text-[9px]">{country.parties.length} affiliations</span>
                     </div>
-                    {Array.from(country.parties.entries())
-                      .sort((a, b) => b[1].length - a[1].length)
-                      .map(([partyName, members]) => (
-                        <div key={partyName}>
+                    {country.parties
+                      .sort((left, right) => right.memberCount - left.memberCount || left.partyLabel.localeCompare(right.partyLabel))
+                      .map((party) => (
+                        <div key={party.partyLabel}>
                           <div className="px-4 py-1.5 font-mono text-xs flex items-center gap-2">
                             <span className="text-muted-foreground">│ ├─</span>
-                            <span className="font-bold">{partyName}</span>
-                            <span className="text-muted-foreground">{members.length} members</span>
+                            <span className="font-bold">{party.partyLabel}</span>
+                            <span className="text-muted-foreground">{party.memberCount} members</span>
                           </div>
-                          {members.slice(0, 5).map(actor => (
-                            <div key={actor.id} className="px-4 py-1 font-mono text-xs flex items-center gap-2">
+                          {party.members.map(member => (
+                            <div key={member.id} className="px-4 py-1 font-mono text-xs flex items-center gap-2">
                               <span className="text-muted-foreground">│ │ └─</span>
-                              <Link to={`/actors/${actor.id}`} className="hover:underline">
-                                {actor.name}
+                              <Link to={`/actors/${member.id}`} className="hover:underline">
+                                {member.name}
                               </Link>
-                              <span className="text-muted-foreground">{actor.role}</span>
+                              <span className="text-muted-foreground">{member.role || 'Politician'}</span>
                             </div>
                           ))}
-                          {members.length > 5 && (
+                          {party.memberCount > party.members.length && (
                             <div className="px-4 py-1 font-mono text-[10px] text-muted-foreground">
-                              │ │ &nbsp;&nbsp; +{members.length - 5} more
+                              │ │ &nbsp;&nbsp; +{party.memberCount - party.members.length} more
                             </div>
                           )}
                         </div>

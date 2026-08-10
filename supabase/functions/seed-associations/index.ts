@@ -1,4 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.112.0";
+import type { Database } from "../../../src/integrations/supabase/types.ts";
 import { committeeKeyFor, type Politician } from "./parsers.ts";
 
 function serializeError(e: unknown): string {
@@ -33,7 +34,7 @@ const corsHeaders = {
 
 
 async function loadAllPoliticians(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient<Database>,
   pageSize = 1000,
 ): Promise<Politician[]> {
   const politicians: Politician[] = [];
@@ -70,7 +71,7 @@ Deno.serve(async (req) => {
     committeeStrength = body.committeeStrength || 7;
   } catch { /* defaults */ }
 
-  const supabase = createClient(
+  const supabase = createClient<Database>(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );

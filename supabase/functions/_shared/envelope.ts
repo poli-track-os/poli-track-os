@@ -26,7 +26,7 @@
 // Every error response looks like:
 //   { "ok": false, "error": { code, message, http_status }, "meta": { fetched_at } }
 
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.112.0";
 
 export const SCHEMA_VERSION = "1";
 

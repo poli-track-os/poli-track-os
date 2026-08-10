@@ -16,17 +16,31 @@ The API has three layers. Use whichever is cheapest for your task.
 
 ### Layer 1 — Raw tables (PostgREST + GraphQL)
 
-Any table under `public.*` is directly reachable via Supabase's built-in surfaces.
+Only the explicitly allowlisted public-data tables and views are directly
+reachable through Supabase's built-in surfaces. Creating an object in
+`public.*` does not expose it automatically.
 
 - **PostgREST** — `GET https://zygnkwyogazhwxfeatfc.supabase.co/rest/v1/{table}`
   - Auto-generated OpenAPI at [`/rest/v1/`](https://zygnkwyogazhwxfeatfc.supabase.co/rest/v1/)
-  - Supports filters (`?country_code=eq.DE`), embeds (`select=*,politicians(*)`), pagination, ordering.
+  - Supports filters (`?country_code=eq.DE`), explicit embeds, pagination, and ordering. Whole-row `select=*` is available only on relations whose complete row is public.
   - Requires `apikey` header. Use the project's publishable (anon) key for read-only access.
 - **pg_graphql** — `POST https://zygnkwyogazhwxfeatfc.supabase.co/graphql/v1`
   - Enabled in migration `20260415140000_enable_pg_graphql.sql`.
   - Standard GraphQL — schema is auto-generated from the database.
 
-Use these when you need a single table or a raw join. Use Layer 2/3 when you want composed data with provenance.
+The current table allowlist covers the public actor, proposal/vote, budget,
+lobby, influence, event, country-metadata, financial-disclosure, and political-
+position records used by the public application. Raw news archives, scrape
+logs, review queues, connector state, MCP writer state, and private newsroom
+objects are not part of Layer 1. Use Layer 2/3 when you want composed data with
+provenance. The Sources page obtains outlet freshness through the bounded
+`get_public_news_outlet_sync()` RPC; it never receives archived article bodies.
+Connector `raw_data`, vote `source_payload`, and the legacy affiliation
+reviewer identifier are denied at PostgreSQL column-privilege level. Public
+clients must request explicit documented columns from those relations; a
+whole-row request is rejected rather than silently returning evidence-plane
+material. Public Layer 3 influence handlers use the same explicit projections
+even though their service role has worker-level database access.
 
 ### Layer 2 — Canonical entity graph
 
@@ -106,11 +120,18 @@ All GET endpoints send `Access-Control-Allow-Origin: *`. Browsers can call the A
 
 ### Rate limits
 
-Public reads are rate-limited by IP at the Supabase edge (~60 req/min per IP in the current configuration). Heavy consumers can request an API key — see [authentication](#authentication). Note: the `api_keys` table is planned but not yet enforced; until it ships, everything is on the IP bucket.
+The repository bounds individual PostgREST responses to 1,000 rows and bounds
+its public RPC/Edge inputs, but it does not yet prove an application-level
+per-IP quota for hosted public reads. Production operators must configure and
+load-test quotas at the terminating edge. Provider abuse protection is not a
+documented substitute for that release gate.
 
 ### Authentication
 
-None required by default. An `Authorization: Bearer <api_key>` header is honored for higher rate limits once keys are issued. API keys are minted by maintainers via `scripts/issue-api-key.ts` (not yet shipped).
+None is required for the allowlisted public read surface. No higher-volume API
+key program is implemented or advertised. Newsroom and writer access uses the
+separate short-lived OAuth/MFA model described in the newsroom and MCP
+documentation; the legacy `api_keys` table is not an edit-key mechanism.
 
 ---
 
@@ -238,12 +259,17 @@ events             Row<political_events>[]
 finances           Row<politician_finances> | null     (latest year only)
 investments        Row<politician_investments>[]
 position           Row<politician_positions> | null    (latest row)
-associates         [ ...politician_associations, direction: "incoming"|"outgoing" ]
+associates         [] (reserved for contract compatibility; inferred associations are review-gated)
+associates_notice  string
 lobby_meetings     Row<lobby_meetings> joined with lobby_organisations
 committees         string[]
 country            Row<country_metadata> | null
 party              Row<party_metadata> | null
 ```
+
+Legacy `politician_associations` rows and beneficial-ownership conclusions are
+not public Layer-1 data. They remain unavailable until an independent review
+publishes an evidence-bound assertion through the canonical publication plane.
 
 ### Flagship example: `GET /page/country/{code}`
 

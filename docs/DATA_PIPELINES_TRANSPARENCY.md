@@ -30,8 +30,8 @@ This file documents every active ingestion pipeline, where data comes from, what
 |---|---|---|
 | `scrape-eu-parliament` | European Parliament feeds/API | `politicians` |
 | `scrape-eu-legislation` | EUR-Lex / EU legislation feed | `proposals` |
-| `scrape-mep-declarations` | EP declarations pages | `politician_finances`, `politician_investments` |
-| `scrape-mep-reports` | EP report data | `political_events` |
+| `scrape-mep-declarations` | EP declarations pages | `politician_finances`, `political_events` |
+| `scrape-mep-reports` | Legacy EP report compatibility endpoint; not used by the scheduled workflow | `political_events` |
 | `scrape-mep-committees` | EP committee data | committee linkage tables |
 | `scrape-un-votes` | UN voting data sources | vote/event tables |
 | `scrape-twitter` | configured twitter/archive sources | raw/normalized tweet tables |
@@ -39,8 +39,8 @@ This file documents every active ingestion pipeline, where data comes from, what
 | `scrape-national-parliament` | national parliament source adapters | national event/proposal staging |
 | `enrich-wikipedia` | Wikipedia API | `politicians` enrichment fields |
 | `sync-country-metadata` | country metadata sources | country metadata tables |
-| `seed-positions` | internal mapping/seed logic | `politician_positions` |
-| `seed-associations` | internal association extraction | relationship tables |
+| `seed-positions` | internal mapping/seed logic; not scheduled and read-only to `service_role` pending canonical review integration | `politician_positions` |
+| `seed-associations` | internal association extraction; not scheduled and directly inaccessible to `service_role` pending canonical review integration | `politician_associations` |
 | `entity` | canonical entity composition | canonical entity tables |
 
 ## Known Data Quality and Coverage Constraints
@@ -56,7 +56,7 @@ This file documents every active ingestion pipeline, where data comes from, what
 
 ### Positions and financial assets
 - `politician_investments` can be sparse/empty depending on declaration coverage and extraction quality.
-- Position model quality depends on source completeness and mapping rules in `seed-positions`.
+- Existing position estimates depend on source completeness and the mapping rules in `seed-positions`. The production workflow does not create or overwrite them until the seeder is integrated with evidence-bound independent review.
 
 ## Operational Rules Used by Pipelines
 
@@ -83,6 +83,15 @@ Examples:
   `node --experimental-strip-types scripts/sync-riksdag.ts --apply --max-pages 40 --size 100`
 - Netherlands proposals:  
   `node --experimental-strip-types scripts/sync-tweedekamer.ts --apply --max-pages 40 --top 200`
+- Parltrack activities through the loopback-only Tor collector:
+  `node --experimental-strip-types scripts/sync-parltrack.ts --apply --activities --tor-socks 127.0.0.1:19050 --expect-project-ref <project-ref>`
+
+The Parltrack command fails closed when neither a loopback Tor proxy nor the
+explicit `--allow-direct-network` flag is supplied. The scheduled GitHub-hosted
+runner uses the explicit direct mode: the upstream sees the disposable runner's
+address, not the operator's home address. An offline, previously reviewed dump
+can instead be supplied with `--input-dump`; its bytes and SHA-256 digest are
+reported before parsing.
 
 ## Audit Scope
 

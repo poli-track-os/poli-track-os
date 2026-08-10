@@ -59,8 +59,11 @@ fi
 echo "==> Deploying ${#FUNCTIONS[@]} edge functions"
 for fn in "${FUNCTIONS[@]}"; do
   echo "    -> $fn"
-  supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
+  supabase functions deploy "$fn" --project-ref "$PROJECT_REF"
 done
 
+echo "==> Applying Auth and Edge configuration"
+supabase config push --project-ref "$PROJECT_REF" --yes
+
 echo
-echo "==> Done. Schema and edge functions are current on $PROJECT_REF."
+echo "==> Done. Schema, edge functions, and project configuration are current on $PROJECT_REF."

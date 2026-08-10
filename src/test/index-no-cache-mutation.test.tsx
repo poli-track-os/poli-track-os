@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import Index from "../pages/Index";
 
 // Mock the hooks so we can pass a controlled, frozen array reference and
@@ -16,7 +16,7 @@ vi.mock("@/hooks/use-politicians", () => {
     Object.freeze({ code: "IT", name: "Italy",   continent: "Europe", actorCount: 60, parties: ["E", "F"], partyCount: 2 }),
   ]);
   return {
-    usePoliticians: () => ({ data: [] }),
+    useRecentPoliticians: () => ({ data: [] }),
     useCountryStats: () => ({ data: countryStats }),
   };
 });
@@ -48,7 +48,8 @@ describe("Index page does not mutate the React Query cache reference", () => {
 
     // Wait one tick to make sure useMemo evaluated.
     await waitFor(() => {
-      expect(true).toBe(true);
+      expect(screen.getByText("No politician records are available from this node.")).toBeInTheDocument();
+      expect(screen.getByText("No proposal records are available from this node.")).toBeInTheDocument();
     });
   });
 });

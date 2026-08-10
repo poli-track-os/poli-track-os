@@ -1,14 +1,18 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
-import { useCountryStats, usePoliticians } from '@/hooks/use-politicians';
+import { useCountryStats } from '@/hooks/use-politicians';
+import { usePublicCountryActorSamples } from '@/hooks/use-public-directory';
 
 const Explore = () => {
-  const { data: countryStats = [], isLoading } = useCountryStats();
-  const { data: actors = [] } = usePoliticians();
+  const { data: countryStats = [], isLoading: statsLoading, error: statsError } = useCountryStats();
+  const { data: samples, isLoading: samplesLoading, error: samplesError } = usePublicCountryActorSamples();
 
   const continents = Array.from(new Set(countryStats.map(c => c.continent))).sort();
-  const totalParties = new Set(countryStats.flatMap(c => c.parties)).size;
+  const totalParties = countryStats[0]?.globalPartyCount ?? 0;
+  const totalActors = countryStats.reduce((sum, country) => sum + country.actorCount, 0);
+  const isLoading = statsLoading || samplesLoading;
+  const error = statsError || samplesError;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -28,7 +32,7 @@ const Explore = () => {
           </div>
           <div>
             <div className="font-mono text-xs text-muted-foreground">ACTORS</div>
-            <div className="font-mono text-2xl font-bold">{actors.length}</div>
+            <div className="font-mono text-2xl font-bold">{totalActors}</div>
           </div>
           <div>
             <div className="font-mono text-xs text-muted-foreground">PARTIES</div>
@@ -42,8 +46,19 @@ const Explore = () => {
 
         {isLoading ? (
           <div className="font-mono text-sm text-muted-foreground">Loading data...</div>
+        ) : error ? (
+          <div className="font-mono text-sm text-destructive" role="alert">Country exploration is temporarily unavailable.</div>
         ) : (
-          continents.map(continent => {
+          <>
+            {samples?.truncated && (
+              <p className="mb-4 font-mono text-xs text-destructive" role="alert">
+                Actor samples are truncated because this node exceeds the 300-country display bound.
+              </p>
+            )}
+            {continents.length === 0 && (
+              <p className="font-mono text-sm text-muted-foreground">No country coverage is available from this node.</p>
+            )}
+            {continents.map(continent => {
             const contCountries = countryStats.filter(c => c.continent === continent);
             const contActorCount = contCountries.reduce((sum, c) => sum + c.actorCount, 0);
 
@@ -60,7 +75,7 @@ const Explore = () => {
                   {contCountries
                     .sort((a, b) => b.actorCount - a.actorCount)
                     .map(country => {
-                      const countryActors = actors.filter(a => a.countryId === country.code.toLowerCase());
+                      const countryActors = samples?.actorsByCountry[country.code] ?? [];
                       return (
                         <div key={country.code} className="brutalist-border p-4">
                           <div className="flex items-center justify-between mb-3">
@@ -80,9 +95,9 @@ const Explore = () => {
                                 <span className="text-muted-foreground ml-2">{actor.party} · {actor.role}</span>
                               </Link>
                             ))}
-                            {countryActors.length > 3 && (
+                            {country.actorCount > countryActors.length && (
                               <Link to={`/country/${country.code.toLowerCase()}`} className="block text-xs font-mono text-accent hover:underline">
-                                +{countryActors.length - 3} more →
+                                +{country.actorCount - countryActors.length} more →
                               </Link>
                             )}
                           </div>
@@ -92,7 +107,8 @@ const Explore = () => {
                 </div>
               </section>
             );
-          })
+            })}
+          </>
         )}
       </main>
       <SiteFooter />

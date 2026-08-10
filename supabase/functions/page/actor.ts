@@ -11,7 +11,8 @@
 //     finances:     Row<politician_finances> | null        (latest year only)
 //     investments:  Row<politician_investments>[]
 //     position:     Row<politician_positions> | null       (latest row)
-//     associates:   Row<politician_associations>[] (deduped, both directions)
+//     associates:   [] (legacy inferred associations remain review-gated)
+//     associates_notice: string
 //     lobby_meetings: Array<lobby_meetings + organisation>
 //     committees:   string[]                               (from politicians.committees)
 //     country:      Row<country_metadata> | null
@@ -42,8 +43,6 @@ export async function handleActor(ctx: EnvelopeContext, params: Record<string, s
     financesRes,
     investmentsRes,
     positionRes,
-    associatesOutRes,
-    associatesInRes,
     lobbyMeetingsRes,
     countryMetaRes,
   ] = await Promise.all([
@@ -53,6 +52,7 @@ export async function handleActor(ctx: EnvelopeContext, params: Record<string, s
         "id, event_type, title, description, event_timestamp, source, source_url, source_handle, sentiment, evidence_count, trust_level, entities",
       )
       .eq("politician_id", id)
+      .eq("pending_review", false)
       .order("event_timestamp", { ascending: false })
       .limit(200),
     supabase
@@ -77,22 +77,6 @@ export async function handleActor(ctx: EnvelopeContext, params: Record<string, s
       .limit(1)
       .maybeSingle(),
     supabase
-      .from("politician_associations")
-      .select(
-        "id, associate_id, relationship_type, strength, context, is_domestic, politicians!politician_associations_associate_id_fkey(id, name, party_abbreviation, country_code, country_name, photo_url, role)",
-      )
-      .eq("politician_id", id)
-      .order("strength", { ascending: false })
-      .limit(20),
-    supabase
-      .from("politician_associations")
-      .select(
-        "id, politician_id, relationship_type, strength, context, is_domestic, politicians!politician_associations_politician_id_fkey(id, name, party_abbreviation, country_code, country_name, photo_url, role)",
-      )
-      .eq("associate_id", id)
-      .order("strength", { ascending: false })
-      .limit(20),
-    supabase
       .from("lobby_meetings")
       .select(
         "*, lobby_organisations(id, name, transparency_id, category, country_code)",
@@ -110,25 +94,8 @@ export async function handleActor(ctx: EnvelopeContext, params: Record<string, s
   if (eventsRes.error) return fail("QUERY_FAILED", eventsRes.error.message, 500);
   if (financesRes.error) return fail("QUERY_FAILED", financesRes.error.message, 500);
   if (investmentsRes.error) return fail("QUERY_FAILED", investmentsRes.error.message, 500);
-  if (associatesOutRes.error) return fail("QUERY_FAILED", associatesOutRes.error.message, 500);
-  if (associatesInRes.error) return fail("QUERY_FAILED", associatesInRes.error.message, 500);
   if (lobbyMeetingsRes.error) return fail("QUERY_FAILED", lobbyMeetingsRes.error.message, 500);
   // country metadata + position can be null; no error unwrap.
-
-  const seen = new Set<string>();
-  const associates: unknown[] = [];
-  for (const r of (associatesOutRes.data || []) as Array<Record<string, unknown>>) {
-    const otherId = r.associate_id as string;
-    if (!otherId || seen.has(otherId)) continue;
-    seen.add(otherId);
-    associates.push({ ...r, direction: "outgoing" });
-  }
-  for (const r of (associatesInRes.data || []) as Array<Record<string, unknown>>) {
-    const otherId = r.politician_id as string;
-    if (!otherId || seen.has(otherId)) continue;
-    seen.add(otherId);
-    associates.push({ ...r, direction: "incoming" });
-  }
 
   // Fetch party metadata — best-effort. Party metadata lives in a view, so
   // we tolerate missing rows.
@@ -174,7 +141,8 @@ export async function handleActor(ctx: EnvelopeContext, params: Record<string, s
       finances: financesRes.data || null,
       investments: investmentsRes.data || [],
       position: positionRes.data || null,
-      associates,
+      associates: [],
+      associates_notice: "Inferred associations are excluded until independently reviewed and published with evidence.",
       lobby_meetings: lobbyMeetingsRes.data || [],
       committees: (p.committees as string[] | null) || [],
       country: countryMetaRes.data || null,
@@ -185,7 +153,7 @@ export async function handleActor(ctx: EnvelopeContext, params: Record<string, s
       rowCounts: {
         events: (eventsRes.data || []).length,
         investments: (investmentsRes.data || []).length,
-        associates: associates.length,
+        associates: 0,
         lobby_meetings: (lobbyMeetingsRes.data || []).length,
       },
       provenance,

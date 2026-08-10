@@ -17,7 +17,7 @@
 // scripts/extract-news-events.ts reads raw_news_articles and writes
 // political_events / relationships / claims.
 
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.112.0";
 import { OUTLETS, type Outlet } from "./outlets.ts";
 import {
   normalizeNameToTokens,

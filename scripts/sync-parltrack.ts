@@ -9,10 +9,12 @@
 //
 // Usage:
 //   node --experimental-strip-types scripts/sync-parltrack.ts [--apply] \
-//     [--meps] [--activities] [--expect-project-ref REF]
+//     [--meps] [--activities] [--expect-project-ref REF] \
+//     --tor-socks 127.0.0.1:19050
 //
-// By default, runs --meps AND --activities. Individual flags let you run
-// just one. Both stream-decode the zst dump via the external `zstd` binary.
+// By default, runs --meps, --activities, AND --dossiers. Individual flags let
+// you run only the selected stages. All stages stream-decode their zst dump
+// via the external `zstd` binary.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,6 +22,7 @@ import path from 'node:path';
 import process from 'node:process';
 import readline from 'node:readline';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import {
   buildEventRowFromActivity,
@@ -33,6 +36,7 @@ import {
   type ParltrackMep,
 } from '../src/lib/parltrack-helpers.ts';
 import { upsertProposalVoteBundles } from '../src/lib/proposal-sync.ts';
+import { torCurlToFile } from './tor-curl.ts';
 
 const DUMP_BASE = 'https://parltrack.org/dumps';
 
@@ -43,6 +47,9 @@ type Args = {
   dossiers: boolean;
   expectProjectRef: string | null;
   maxRecords: number | null;
+  torSocks: string | null;
+  allowDirectNetwork: boolean;
+  inputDump: string | null;
 };
 
 function parseArgs(argv: string[]): Args {
@@ -53,6 +60,9 @@ function parseArgs(argv: string[]): Args {
     dossiers: false,
     expectProjectRef: null,
     maxRecords: null,
+    torSocks: process.env.POLI_TRACK_TOR_SOCKS ?? null,
+    allowDirectNetwork: false,
+    inputDump: null,
   };
   let anyExplicit = false;
   for (let i = 0; i < argv.length; i += 1) {
@@ -61,6 +71,19 @@ function parseArgs(argv: string[]): Args {
     if (t === '--meps') { args.meps = true; anyExplicit = true; continue; }
     if (t === '--activities') { args.activities = true; anyExplicit = true; continue; }
     if (t === '--dossiers') { args.dossiers = true; anyExplicit = true; continue; }
+    if (t === '--tor-socks') {
+      const next = argv[++i];
+      if (!next) throw new Error('Missing value for --tor-socks');
+      args.torSocks = next;
+      continue;
+    }
+    if (t === '--allow-direct-network') { args.allowDirectNetwork = true; continue; }
+    if (t === '--input-dump') {
+      const next = argv[++i];
+      if (!next) throw new Error('Missing value for --input-dump');
+      args.inputDump = next;
+      continue;
+    }
     if (t === '--max-records') {
       const next = argv[++i];
       if (!next) throw new Error('Missing value for --max-records');
@@ -74,12 +97,22 @@ function parseArgs(argv: string[]): Args {
       continue;
     }
     if (t === '--help' || t === '-h') {
-      console.log('scripts/sync-parltrack.ts [--apply] [--meps] [--activities] [--dossiers] [--max-records N]');
+      console.log('scripts/sync-parltrack.ts [--apply] [--meps] [--activities] [--dossiers] [--max-records N] [--input-dump path] [--tor-socks 127.0.0.1:19050] [--allow-direct-network]');
       process.exit(0);
     }
     throw new Error(`Unknown argument: ${t}`);
   }
   if (!anyExplicit) { args.meps = true; args.activities = true; args.dossiers = true; }
+  if (args.maxRecords !== null && (!Number.isInteger(args.maxRecords) || args.maxRecords < 1)) {
+    throw new Error('--max-records must be a positive integer');
+  }
+  const selectedStages = Number(args.meps) + Number(args.activities) + Number(args.dossiers);
+  if (args.inputDump && selectedStages !== 1) {
+    throw new Error('--input-dump requires exactly one of --meps, --activities, or --dossiers');
+  }
+  if (!args.inputDump && !args.torSocks && !args.allowDirectNetwork) {
+    throw new Error('Network collection requires --tor-socks; use --allow-direct-network only after explicitly accepting IP exposure');
+  }
   return args;
 }
 
@@ -120,40 +153,101 @@ function getSupabaseClient(apply: boolean) {
   return createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+async function sha256File(filePath: string) {
+  const hash = createHash('sha256');
+  for await (const chunk of fs.createReadStream(filePath)) hash.update(chunk as Buffer);
+  return hash.digest('hex');
+}
+
+async function assertValidZstd(filePath: string) {
+  const verifier = spawn('zstd', ['-t', filePath], { stdio: ['ignore', 'ignore', 'inherit'] });
+  const { code, signal } = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve, reject) => {
+    verifier.once('error', reject);
+    verifier.once('close', (exitCode, exitSignal) => resolve({ code: exitCode, signal: exitSignal }));
+  });
+  if (code !== 0) {
+    throw new Error(`zstd validation failed with ${signal ? `signal ${signal}` : `exit code ${code ?? 'unknown'}`}`);
+  }
+}
+
 /**
  * Download a .zst dump to a temp file and stream-decode it line by line
  * via `zstd -d -c`. Yields one parsed JSON record at a time; returns null
  * for framing lines.
  */
-async function* streamParltrackDump(dumpName: string, maxRecords: number | null): AsyncGenerator<unknown> {
+async function* streamParltrackDump(
+  dumpName: string,
+  maxRecords: number | null,
+  torSocks: string | null,
+  inputDump: string | null,
+): AsyncGenerator<unknown> {
   const url = `${DUMP_BASE}/${dumpName}`;
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'parltrack-'));
-  const zstPath = path.join(tempDir, dumpName);
+  const tempDir = inputDump ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'parltrack-'));
+  if (tempDir) fs.chmodSync(tempDir, 0o700);
+  const zstPath = inputDump ? path.resolve(inputDump) : path.join(tempDir!, dumpName);
   try {
-    console.error(`  -> downloading ${url}`);
-    const res = await fetch(url, { headers: { 'User-Agent': 'poli-track sync-parltrack' } });
-    if (!res.ok) throw new Error(`Parltrack ${res.status} for ${dumpName}`);
-    const ab = await res.arrayBuffer();
-    fs.writeFileSync(zstPath, Buffer.from(ab));
-    console.error(`  -> wrote ${ab.byteLength} bytes to ${zstPath}`);
+    let downloadBytes: number;
+    if (inputDump) {
+      const inputStat = fs.lstatSync(zstPath);
+      if (!inputStat.isFile()) throw new Error(`Input dump is not a regular file: ${zstPath}`);
+      if (inputStat.size < 1 || inputStat.size > 512 * 1024 * 1024) {
+        throw new Error(`Input dump size ${inputStat.size} is outside the allowed range`);
+      }
+      downloadBytes = inputStat.size;
+      console.error(`  -> reading reviewed offline dump ${zstPath}`);
+    } else {
+      console.error(`  -> downloading ${url} via ${torSocks ? 'Tor' : 'explicitly approved direct network'}`);
+      const download = await torCurlToFile({
+        url,
+        outputPath: zstPath,
+        torSocks: torSocks ?? undefined,
+        headers: { 'User-Agent': 'poli-track sync-parltrack' },
+        followRedirects: true,
+        timeoutSeconds: 900,
+        retries: 3,
+        maxBytes: 512 * 1024 * 1024,
+      });
+      downloadBytes = download.bytes;
+    }
+    const digest = await sha256File(zstPath);
+    await assertValidZstd(zstPath);
+    console.error(`  -> verified ${downloadBytes} bytes and complete zstd stream at ${zstPath} (sha256 ${digest})`);
 
     const zstdProc = spawn('zstd', ['-d', '-c', zstPath], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const zstdExit = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve, reject) => {
+      zstdProc.once('error', reject);
+      zstdProc.once('close', (code, signal) => resolve({ code, signal }));
+    });
     const rl = readline.createInterface({ input: zstdProc.stdout, crlfDelay: Infinity });
 
-    let seq = 0;
-    for await (const line of rl) {
-      const parsed = parseParltrackLine(line);
-      if (parsed !== null) {
-        yield parsed;
-        seq += 1;
-        if (maxRecords !== null && seq >= maxRecords) {
-          zstdProc.kill();
-          break;
+    try {
+      let seq = 0;
+      let stoppedAtLimit = false;
+      for await (const line of rl) {
+        const parsed = parseParltrackLine(line);
+        if (parsed !== null) {
+          yield parsed;
+          seq += 1;
+          if (maxRecords !== null && seq >= maxRecords) {
+            stoppedAtLimit = true;
+            zstdProc.kill();
+            break;
+          }
         }
+      }
+      const { code, signal } = await zstdExit;
+      if (!stoppedAtLimit && code !== 0) {
+        throw new Error(`zstd failed for ${dumpName} with ${signal ? `signal ${signal}` : `exit code ${code ?? 'unknown'}`}`);
+      }
+    } finally {
+      rl.close();
+      if (zstdProc.exitCode === null && zstdProc.signalCode === null) {
+        zstdProc.kill('SIGKILL');
+        await zstdExit.catch(() => undefined);
       }
     }
   } finally {
-    fs.rmSync(tempDir, { recursive: true, force: true });
+    if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
   }
 }
 
@@ -182,7 +276,13 @@ async function updateRunLog(
  * external_id (EP numeric id). The bespoke scrape-eu-parliament function
  * remains the authoritative source for "who is an MEP right now".
  */
-async function syncMeps(supabase: ReturnType<typeof createClient>, apply: boolean, maxRecords: number | null): Promise<{ fetched: number; updated: number }> {
+async function syncMeps(
+  supabase: ReturnType<typeof createClient>,
+  apply: boolean,
+  maxRecords: number | null,
+  torSocks: string | null,
+  inputDump: string | null,
+): Promise<{ fetched: number; updated: number }> {
   let fetched = 0;
   let updated = 0;
 
@@ -199,7 +299,7 @@ async function syncMeps(supabase: ReturnType<typeof createClient>, apply: boolea
   }
   console.error(`  -> loaded ${byExternalId.size} existing MEPs for matching`);
 
-  for await (const record of streamParltrackDump('ep_meps.json.zst', maxRecords)) {
+  for await (const record of streamParltrackDump('ep_meps.json.zst', maxRecords, torSocks, inputDump)) {
     fetched += 1;
     const mep = record as ParltrackMep;
     const parltrackId = mep.UserID != null ? String(mep.UserID) : null;
@@ -269,13 +369,39 @@ async function syncMeps(supabase: ReturnType<typeof createClient>, apply: boolea
 }
 
 /**
- * Sync MEP activities: emit political_events rows for REPORT/OPINION/
- * MOTION/QUESTION/SPEECH entries against known MEPs. Replaces the
- * broken scrape-mep-reports pipeline.
+ * Sync MEP activities: emit political_events rows for current Parltrack
+ * committee, motion, question, minute, and plenary-debate categories, while
+ * retaining legacy category aliases. Replaces the legacy scrape-mep-reports
+ * pipeline.
  */
-async function syncActivities(supabase: ReturnType<typeof createClient>, apply: boolean, maxRecords: number | null): Promise<{ fetched: number; created: number }> {
+async function syncActivities(
+  supabase: ReturnType<typeof createClient>,
+  apply: boolean,
+  maxRecords: number | null,
+  torSocks: string | null,
+  inputDump: string | null,
+): Promise<{
+  fetched: number;
+  planned: number;
+  created: number;
+  samples: Array<{
+    politician_id: string;
+    event_type: string;
+    title: string;
+    event_timestamp: string;
+    source_url: string;
+  }>;
+}> {
   let fetched = 0;
+  let planned = 0;
   let created = 0;
+  const samples: Array<{
+    politician_id: string;
+    event_type: string;
+    title: string;
+    event_timestamp: string;
+    source_url: string;
+  }> = [];
 
   const { data: existing } = await supabase
     .from('politicians')
@@ -305,7 +431,7 @@ async function syncActivities(supabase: ReturnType<typeof createClient>, apply: 
     batch.length = 0;
   };
 
-  for await (const record of streamParltrackDump('ep_mep_activities.json.zst', maxRecords)) {
+  for await (const record of streamParltrackDump('ep_mep_activities.json.zst', maxRecords, torSocks, inputDump)) {
     fetched += 1;
     const activity = record as ParltrackActivity;
     const parltrackId = activity.mep_id != null ? String(activity.mep_id) : null;
@@ -315,21 +441,39 @@ async function syncActivities(supabase: ReturnType<typeof createClient>, apply: 
 
     for (const { category, entry } of iterateActivityEntries(activity)) {
       const row = buildEventRowFromActivity(politicianId, parltrackId, category, entry);
-      if (row) batch.push(row);
+      if (row) {
+        planned += 1;
+        if (samples.length < 3) {
+          samples.push({
+            politician_id: row.politician_id,
+            event_type: row.event_type,
+            title: row.title,
+            event_timestamp: row.event_timestamp,
+            source_url: row.source_url,
+          });
+        }
+        batch.push(row);
+      }
       if (batch.length >= 500) await flushBatch();
     }
   }
   await flushBatch();
 
-  console.error(`  activities: fetched=${fetched} events_created=${created}`);
-  return { fetched, created };
+  console.error(`  activities: fetched=${fetched} events_planned=${planned} events_created=${created}`);
+  return { fetched, planned, created, samples };
 }
 
 /**
  * Sync EP dossiers: create/update proposals rows with rapporteur and EP
  * group attribution. Deduped on source_url (OEIL procedure link).
  */
-async function syncDossiers(supabase: ReturnType<typeof createClient>, apply: boolean, maxRecords: number | null): Promise<{ fetched: number; created: number; updated: number }> {
+async function syncDossiers(
+  supabase: ReturnType<typeof createClient>,
+  apply: boolean,
+  maxRecords: number | null,
+  torSocks: string | null,
+  inputDump: string | null,
+): Promise<{ fetched: number; created: number; updated: number }> {
   let fetched = 0;
   let created = 0;
   let updated = 0;
@@ -409,7 +553,7 @@ async function syncDossiers(supabase: ReturnType<typeof createClient>, apply: bo
     }
   };
 
-  for await (const record of streamParltrackDump('ep_dossiers.json.zst', maxRecords)) {
+  for await (const record of streamParltrackDump('ep_dossiers.json.zst', maxRecords, torSocks, inputDump)) {
     fetched += 1;
     const dossier = record as ParltrackDossier;
     const row = buildProposalFromDossier(dossier);
@@ -435,22 +579,32 @@ async function main() {
 
   const runId = args.apply ? await ensureRunLog(supabase) : null;
   let totalFetched = 0;
+  let totalPlanned = 0;
   let totalCreated = 0;
   let totalUpdated = 0;
+  const plannedSamples: Array<{
+    politician_id: string;
+    event_type: string;
+    title: string;
+    event_timestamp: string;
+    source_url: string;
+  }> = [];
 
   try {
     if (args.meps) {
-      const { fetched, updated } = await syncMeps(supabase, args.apply, args.maxRecords);
+      const { fetched, updated } = await syncMeps(supabase, args.apply, args.maxRecords, args.torSocks, args.inputDump);
       totalFetched += fetched;
       totalUpdated += updated;
     }
     if (args.activities) {
-      const { fetched, created } = await syncActivities(supabase, args.apply, args.maxRecords);
+      const { fetched, planned, created, samples } = await syncActivities(supabase, args.apply, args.maxRecords, args.torSocks, args.inputDump);
       totalFetched += fetched;
+      totalPlanned += planned;
       totalCreated += created;
+      plannedSamples.push(...samples);
     }
     if (args.dossiers) {
-      const { fetched, created, updated } = await syncDossiers(supabase, args.apply, args.maxRecords);
+      const { fetched, created, updated } = await syncDossiers(supabase, args.apply, args.maxRecords, args.torSocks, args.inputDump);
       totalFetched += fetched;
       totalCreated += created;
       totalUpdated += updated;
@@ -461,7 +615,18 @@ async function main() {
       await updateRunLog(supabase, runId, { status: 'completed', records_fetched: totalFetched, records_created: totalCreated, records_updated: totalUpdated });
     }
 
-    console.log(JSON.stringify({ apply: args.apply, meps: args.meps, activities: args.activities, dossiers: args.dossiers, fetched: totalFetched, created: totalCreated, updated: totalUpdated }, null, 2));
+    console.log(JSON.stringify({
+      apply: args.apply,
+      network: args.inputDump ? 'offline-artifact' : args.torSocks ? 'tor' : 'direct',
+      meps: args.meps,
+      activities: args.activities,
+      dossiers: args.dossiers,
+      fetched: totalFetched,
+      planned: totalPlanned,
+      created: totalCreated,
+      updated: totalUpdated,
+      samples: plannedSamples.slice(0, 3),
+    }, null, 2));
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error('sync-parltrack error:', msg);

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PartyDetail from '@/pages/PartyDetail';
 
@@ -166,7 +166,6 @@ describe('PartyDetail page', () => {
   it('renders a country-scoped party page with members and context', () => {
     render(
       <MemoryRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
         initialEntries={['/country/de/party/spd']}
       >
         <Routes>

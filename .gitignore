@@ -17,8 +17,17 @@ dist-ssr
 .env.*
 !.env.example
 supabase/.temp/
+supabase/.branches/
 .claude/
 .agent-task-logs/
+infrastructure/newsroom-worker/secrets/
+
+# Local verification artifacts and tool caches. Keep the append-only Markdown
+# run notes in .vddp/, but never publish browser captures, downloaded binaries,
+# package caches, or machine-specific generated evidence.
+.vddp/artifacts/
+.vddp/deno-cache/
+.vddp/trivy-cache/
 
 # Regenerable source-download caches
 data/**/raw/

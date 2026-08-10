@@ -1,25 +1,19 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import SearchBar from '@/components/SearchBar';
 import ActorCard from '@/components/ActorCard';
-import { usePoliticians, useCountryStats } from '@/hooks/use-politicians';
+import { useRecentPoliticians, useCountryStats } from '@/hooks/use-politicians';
 import { useProposalTotalCount, useProposals } from '@/hooks/use-proposals';
 
 const Index = () => {
-  const { data: actors = [] } = usePoliticians();
-  const { data: countryStats = [] } = useCountryStats();
-  const { data: proposals = [] } = useProposals({ pageSize: 5 });
+  const { data: recentActors = [], isLoading: actorsLoading, error: actorsError } = useRecentPoliticians();
+  const { data: countryStats = [], isLoading: countriesLoading, error: countriesError } = useCountryStats();
+  const { data: proposals = [], isLoading: proposalsLoading, error: proposalsError } = useProposals({ pageSize: 5 });
   const { data: proposalTotal = 0 } = useProposalTotalCount();
-  const totalParties = new Set(countryStats.flatMap(c => c.parties)).size;
-  const recentActors = useMemo(
-    () =>
-      [...actors]
-        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-        .slice(0, 12),
-    [actors],
-  );
+  const totalParties = countryStats[0]?.globalPartyCount ?? 0;
+  const totalActors = countryStats.reduce((sum, country) => sum + country.actorCount, 0);
   // Clone before sort — countryStats is the React Query cache reference;
   // .sort() in place would mutate it and corrupt every other consumer
   // (Explore, CountryDetail, Relationships, SearchBar, PartyDetail).
@@ -44,13 +38,16 @@ const Index = () => {
             <div className="flex items-baseline justify-between mb-4 brutalist-border-b pb-2">
               <h2 className="text-lg font-extrabold tracking-tight">RECENTLY UPDATED</h2>
               <span className="font-mono text-xs text-muted-foreground">
-                {actors.length} politicians
+                {totalActors} politicians
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               {recentActors.map((a) => (
                 <ActorCard key={a.id} actor={a} />
               ))}
+              {recentActors.length === 0 && (
+                <DataState loading={actorsLoading} error={Boolean(actorsError)} empty="No politician records are available from this node." />
+              )}
             </div>
           </div>
 
@@ -64,7 +61,7 @@ const Index = () => {
                 </div>
                 <div className="flex justify-between">
                   <span>Politicians indexed</span>
-                  <span className="font-bold text-foreground">{actors.length}</span>
+                  <span className="font-bold text-foreground">{totalActors}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Parties tracked</span>
@@ -100,6 +97,9 @@ const Index = () => {
                     </div>
                   </Link>
                 ))}
+                {proposals.length === 0 && (
+                  <DataState loading={proposalsLoading} error={Boolean(proposalsError)} empty="No proposal records are available from this node." />
+                )}
               </div>
             </div>
 
@@ -114,6 +114,9 @@ const Index = () => {
                       <span className="evidence-tag">{c.actorCount} actors</span>
                     </Link>
                   ))}
+                {topCountries.length === 0 && (
+                  <DataState loading={countriesLoading} error={Boolean(countriesError)} empty="No country coverage is available from this node." />
+                )}
               </div>
             </div>
           </aside>
@@ -123,5 +126,10 @@ const Index = () => {
     </div>
   );
 };
+
+function DataState({ loading, error, empty }: { loading: boolean; error: boolean; empty: string }) {
+  const message = loading ? 'Loading records…' : error ? 'Records are temporarily unavailable.' : empty;
+  return <p className="py-2 font-mono text-xs text-muted-foreground" role="status">{message}</p>;
+}
 
 export default Index;

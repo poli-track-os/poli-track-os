@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { formatTimestampLabel } from '@/lib/date-display';
 import ThemeToggle from '@/components/ThemeToggle';
 import { useThemeModeContext } from '@/lib/theme-mode-context';

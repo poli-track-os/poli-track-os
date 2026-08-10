@@ -5,7 +5,7 @@
 //   npx -y @poli-track-os/mcp-server
 // with POLI_TRACK_API_BASE in the environment.
 
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { createServer } from "./server.js";
 
 const apiBase = process.env.POLI_TRACK_API_BASE;
@@ -17,28 +17,26 @@ if (!apiBase) {
   process.exit(1);
 }
 
-const server = createServer({
-  apiBase,
-  apiKey: process.env.POLI_TRACK_API_KEY,
-  name: "poli-track",
-  version: process.env.npm_package_version ?? "0.1.0",
-});
-
-const transport = new StdioServerTransport();
-server.connect(transport).then(
-  () => {
-    // Intentionally silent — stdout is reserved for MCP JSON-RPC frames.
-    console.error("[poli-track-mcp] stdio transport connected");
-  },
-  (err: unknown) => {
-    console.error("[poli-track-mcp] failed to start:", err);
-    process.exit(1);
+const handle = serveStdio(
+  () => createServer({
+    apiBase,
+    accessToken: process.env.POLI_TRACK_ACCESS_TOKEN ?? process.env.POLI_TRACK_API_KEY,
+    scopes: (process.env.POLI_TRACK_SCOPES ?? "").split(/[\s,]+/).filter(Boolean),
+    name: "poli-track",
+    version: process.env.npm_package_version ?? "0.1.0",
+  }),
+  {
+    legacy: "serve",
+    onerror: (error) => console.error("[poli-track-mcp] request failed:", error.message),
   },
 );
 
+// Intentionally silent on stdout — it is reserved for MCP JSON-RPC frames.
+console.error("[poli-track-mcp] stdio transport ready");
+
 process.on("SIGINT", () => {
-  void server.close().finally(() => process.exit(0));
+  void handle.close().finally(() => process.exit(0));
 });
 process.on("SIGTERM", () => {
-  void server.close().finally(() => process.exit(0));
+  void handle.close().finally(() => process.exit(0));
 });

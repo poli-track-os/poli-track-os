@@ -63,7 +63,7 @@ describe('loadCountryMetadata', () => {
               sitelinks: { enwiki: { title: 'Prague' } },
             },
             Q100: {
-              labels: { en: { value: 'Petr Pavel' } },
+              labels: { en: { value: 'Petrs Pavels' } },
               sitelinks: { enwiki: { title: 'Petr_Pavel' } },
             },
           },

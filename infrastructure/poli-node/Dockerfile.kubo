@@ -1,0 +1,59 @@
+FROM golang:1.26.5-alpine3.23@sha256:622e56dbc11a8cfe87cafa2331e9a201877271cbff918af53d3be315f3da88cc AS builder
+
+ARG KUBO_COMMIT=e9914bb478b3d59ac77d33cd36ad5b4d76283807
+ARG KUBO_VERSION=v0.43.0
+ARG GRPC_VERSION=v1.82.1
+
+RUN apk add --no-cache build-base git \
+    && git init /kubo \
+    && git -C /kubo remote add origin https://github.com/ipfs/kubo.git \
+    && git -C /kubo fetch --depth 1 origin "${KUBO_COMMIT}" \
+    && git -C /kubo checkout --detach FETCH_HEAD \
+    && test "$(git -C /kubo rev-parse HEAD)" = "${KUBO_COMMIT}"
+
+WORKDIR /kubo
+
+RUN go get "google.golang.org/grpc@${GRPC_VERSION}" \
+    && go mod tidy \
+    && go mod verify \
+    && CGO_ENABLED=0 go build \
+        -buildvcs=false \
+        -trimpath \
+        -ldflags "-X github.com/ipfs/kubo.CurrentCommit=${KUBO_COMMIT} -X github.com/ipfs/kubo.taggedRelease=${KUBO_VERSION} -X github.com/ipfs/kubo.buildOrigin=github.com/ipfs/kubo" \
+        -o /out/ipfs \
+        ./cmd/ipfs
+
+FROM ipfs/kubo:v0.43.0@sha256:63f5502f7a01b82a675e45bae81b2f5dfa90248ec4a86cd0a58c218347e1f2d2 AS upstream-runtime
+
+FROM alpine:3.23@sha256:fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40
+
+# Retain Kubo's official initialization behavior on an inventoryable current
+# runtime. The upstream image's BusyBox/glibc base has no OS identity and
+# therefore cannot be meaningfully assessed by package vulnerability scanners.
+RUN apk add --no-cache \
+        ca-certificates=20260611-r0 \
+        fuse=2.9.9-r7 \
+        su-exec=0.3-r0 \
+        tini=0.19.0-r3 \
+    && install -d -m 0755 /data/ipfs \
+    && adduser -D -u 1000 -G users -h /data/ipfs -s /bin/sh ipfs \
+    && chown ipfs:users /data/ipfs \
+    && chmod 2755 /data/ipfs \
+    && install -d -o ipfs -g users -m 0755 /container-init.d
+
+COPY --from=builder /out/ipfs /usr/local/bin/ipfs
+COPY --from=upstream-runtime /usr/local/bin/start_ipfs /usr/local/bin/start_ipfs
+COPY --from=upstream-runtime /usr/local/bin/container_init_run /usr/local/bin/container_init_run
+
+ENV IPFS_PATH=/data/ipfs \
+    GOLOG_LOG_LEVEL=
+
+VOLUME /data/ipfs
+EXPOSE 4001/tcp 4001/udp 5001/tcp 8080/tcp 8081/tcp
+
+RUN sed -i 's/gosu "\$user"/su-exec "\$user"/g' /usr/local/bin/start_ipfs \
+    && grep -Fq 'exec su-exec "$user"' /usr/local/bin/start_ipfs \
+    && ! grep -Fq 'gosu "$user"' /usr/local/bin/start_ipfs
+
+ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/start_ipfs"]
+CMD ["daemon", "--migrate=true", "--agent-version-suffix=docker"]

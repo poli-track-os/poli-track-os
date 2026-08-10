@@ -1,0 +1,75 @@
+{
+	admin off
+	auto_https off
+	servers {
+		protocols h1
+	}
+}
+
+http:// {
+	bind unix//run/poli-track/mcp.sock|0660
+
+	header {
+		-Server
+		-Via
+	}
+
+	route {
+		# Browser-originated requests are not part of this MCP deployment and
+		# accepting them would create an avoidable DNS-rebinding surface.
+		@browser_request header Origin *
+		respond @browser_request 403
+
+		@health path /healthz
+		respond @health "ok" 200
+
+		@mcp {
+			path /mcp
+			method POST OPTIONS
+		}
+
+		handle @mcp {
+			request_body {
+				max_size 1MiB
+			}
+
+			rewrite * {$POLI_TRACK_MCP_UPSTREAM_PATH:/functions/v1/mcp}
+			reverse_proxy {$POLI_TRACK_MCP_UPSTREAM_ORIGIN:https://zygnkwyogazhwxfeatfc.supabase.co} {
+				# Do not allow a caller to smuggle identifying or spoofed forwarding
+				# headers to the upstream service.
+				header_up Host {$POLI_TRACK_MCP_UPSTREAM_HOST:zygnkwyogazhwxfeatfc.supabase.co}
+				header_up -Forwarded
+				header_up -X-Forwarded-For
+				header_up -X-Forwarded-Host
+				header_up -X-Forwarded-Proto
+				header_up -X-Real-IP
+				header_up -CF-Connecting-IP
+				header_up -True-Client-IP
+				header_down -CF-*
+				header_down -Sb-*
+				header_down -Server
+				header_down -Set-Cookie
+				header_down -Via
+				header_down -X-Sb-*
+				header_down -X-Served-By
+
+				transport http {
+					tls
+					tls_server_name {$POLI_TRACK_MCP_UPSTREAM_HOST:zygnkwyogazhwxfeatfc.supabase.co}
+					dial_timeout 10s
+					response_header_timeout 30s
+				}
+			}
+		}
+
+		respond 404
+	}
+
+	handle_errors {
+		header {
+			-Server
+			-Via
+		}
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+}

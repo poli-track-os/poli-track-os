@@ -1,0 +1,58 @@
+{
+	admin off
+	auto_https off
+	servers {
+		protocols h1
+	}
+}
+
+:8080 {
+	root * /srv/poli-node/current-app
+	encode zstd gzip
+
+	header {
+		-Server
+		-Via
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; manifest-src 'self'; worker-src 'self' blob:"
+	}
+
+	@runtime path /runtime-config.js
+	handle @runtime {
+		root * /run/poli-node
+		header Cache-Control "no-store"
+		file_server
+	}
+
+	handle_path /rest/v1/* {
+		reverse_proxy postgrest:3000 {
+			header_up -Forwarded
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+		}
+	}
+
+	@node_api path /healthz /api/* /node/* /mcp
+	handle @node_api {
+		request_body {
+			max_size 128KiB
+		}
+		reverse_proxy api:8788 {
+			header_up -Forwarded
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+		}
+	}
+
+	# Mirror nodes expose only the signed public surface. Never allow the SPA
+	# fallback to make canonical private-newsroom paths appear available.
+	@private_newsroom path /newsroom /newsroom/*
+	respond @private_newsroom 404
+	@integrity_marker path /.poli-track-integrity.json
+	respond @integrity_marker 404
+
+	try_files {path} /index.html
+	file_server
+}

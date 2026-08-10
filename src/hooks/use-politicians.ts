@@ -3,31 +3,31 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Actor, ActorEvent } from '@/data/domain';
 import type { Tables } from '@/integrations/supabase/types';
 import { resolvePoliticalPosition } from '@/lib/political-positioning';
+import { getPrivacySafeImageUrl } from '@/lib/privacy-safe-media';
 
 type Politician = Tables<'politicians'>;
 type PoliticalEvent = Tables<'political_events'>;
-const POLITICIANS_PAGE_SIZE = 1000;
 
-export async function fetchAllPoliticianRows<T = Politician>(selectClause = '*') {
-  const rows: T[] = [];
+export const PUBLIC_POLITICAL_EVENT_COLUMNS = 'id, politician_id, hash, event_type, title, description, source, source_url, source_handle, sentiment, entities, evidence_count, diff_removed, diff_added, event_timestamp, created_at, trust_level, valid_from, valid_to, extraction_model, extraction_confidence, pending_review' as const;
 
-  for (let from = 0; ; from += POLITICIANS_PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from('politicians')
-      .select(selectClause)
-      .order('id', { ascending: true })
-      .range(from, from + POLITICIANS_PAGE_SIZE - 1);
-    if (error) throw error;
+export type PoliticianActorProjection = Pick<
+  Politician,
+  | 'id'
+  | 'name'
+  | 'party_name'
+  | 'party_abbreviation'
+  | 'country_code'
+  | 'country_name'
+  | 'role'
+  | 'jurisdiction'
+  | 'committees'
+  | 'photo_url'
+  | 'twitter_handle'
+  | 'wikipedia_url'
+  | 'updated_at'
+>;
 
-    const chunk = (data || []) as T[];
-    rows.push(...chunk);
-    if (chunk.length < POLITICIANS_PAGE_SIZE) break;
-  }
-
-  return rows;
-}
-
-export function mapPoliticianToActor(p: Politician): Actor {
+export function mapPoliticianActorProjection(p: PoliticianActorProjection): Actor {
   return {
     id: p.id,
     name: p.name,
@@ -44,14 +44,20 @@ export function mapPoliticianToActor(p: Politician): Actor {
     recentVotes: [],
     revisionId: `rev-${p.id.slice(0, 6)}`,
     updatedAt: p.updated_at,
-    photoUrl: p.photo_url || undefined,
-    birthYear: p.birth_year || undefined,
-    inOfficeSince: p.in_office_since || undefined,
+    photoUrl: getPrivacySafeImageUrl(p.photo_url),
     twitterHandle: p.twitter_handle || undefined,
     wikipediaUrl: p.wikipedia_url || undefined,
+  };
+}
+
+export function mapPoliticianToActor(p: Politician): Actor {
+  return {
+    ...mapPoliticianActorProjection(p),
+    birthYear: p.birth_year || undefined,
+    inOfficeSince: p.in_office_since || undefined,
     wikipediaSummary: p.wikipedia_summary || undefined,
     biography: p.biography || undefined,
-    wikipediaImageUrl: p.wikipedia_image_url || undefined,
+    wikipediaImageUrl: getPrivacySafeImageUrl(p.wikipedia_image_url),
     wikipediaData: (p.wikipedia_data as Record<string, any>) || undefined,
     enrichedAt: p.enriched_at || undefined,
     dataSource: p.data_source || undefined,
@@ -61,8 +67,6 @@ export function mapPoliticianToActor(p: Politician): Actor {
 }
 
 export function mapEventToActorEvent(e: PoliticalEvent): ActorEvent {
-  const raw = (e.raw_data ?? null) as Record<string, unknown> | null;
-  const outletId = typeof raw?.outlet_id === 'string' ? (raw.outlet_id as string) : undefined;
   return {
     id: e.id,
     actorId: e.politician_id,
@@ -81,46 +85,23 @@ export function mapEventToActorEvent(e: PoliticalEvent): ActorEvent {
     sentiment: e.sentiment as ActorEvent['sentiment'] | undefined,
     entities: e.entities || undefined,
     trustLevel: e.trust_level ?? undefined,
-    outletName: outletId ? outletDisplayName(outletId) : undefined,
     extractionConfidence: typeof e.extraction_confidence === 'number' ? e.extraction_confidence : undefined,
     extractionModel: e.extraction_model ?? undefined,
   };
 }
 
-// Best-effort outlet display name lookup. Kept in sync with
-// data/source-catalog/news-outlets-tier1.json — when an outlet is added
-// there it should also be added here so the timeline can label it
-// without needing a join.
-const OUTLET_DISPLAY: Record<string, string> = {
-  reuters: 'Reuters', ap: 'Associated Press', afp: 'Agence France-Presse',
-  bbc: 'BBC News', guardian: 'The Guardian', ft: 'Financial Times',
-  economist: 'The Economist', nyt: 'The New York Times',
-  wapo: 'The Washington Post', wsj: 'The Wall Street Journal', npr: 'NPR',
-  politico_eu: 'Politico Europe', euobserver: 'EUobserver',
-  lemonde: 'Le Monde', france24: 'France 24',
-  sueddeutsche: 'Süddeutsche Zeitung', spiegel: 'Der Spiegel', dw: 'Deutsche Welle',
-  repubblica: 'La Repubblica', elpais: 'El País', nrc: 'NRC Handelsblad',
-  publico_pt: 'Público (Portugal)',
-  haaretz: 'Haaretz', timesofisrael: 'The Times of Israel',
-  meduza: 'Meduza', novaya_europe: 'Novaya Gazeta Europe',
-  scmp: 'South China Morning Post', hkfp: 'Hong Kong Free Press',
-  japantimes: 'The Japan Times', nhk_world: 'NHK World',
-  thehindu: 'The Hindu', indianexpress: 'The Indian Express',
-  folha: 'Folha de São Paulo', globo_g1: 'G1 (Globo)',
-};
-
-function outletDisplayName(outletId: string): string {
-  return OUTLET_DISPLAY[outletId] || outletId;
-}
-
-export function usePoliticians() {
+export function useRecentPoliticians() {
   return useQuery({
-    queryKey: ['politicians'],
+    queryKey: ['politicians', 'recent', 12],
     queryFn: async () => {
-      const data = await fetchAllPoliticianRows<Politician>('*');
-      return data
-        .map(mapPoliticianToActor)
-        .sort((left, right) => left.name.localeCompare(right.name));
+      const { data, error } = await supabase
+        .from('politicians')
+        .select('*')
+        .order('updated_at', { ascending: false })
+        .order('id', { ascending: true })
+        .limit(12);
+      if (error) throw error;
+      return (data || []).map(mapPoliticianToActor);
     },
   });
 }
@@ -251,7 +232,7 @@ export function usePoliticianEvents(politicianId: string | undefined) {
       if (!politicianId) return [];
       const { data, error } = await supabase
         .from('political_events')
-        .select('*')
+        .select(PUBLIC_POLITICAL_EVENT_COLUMNS)
         .eq('politician_id', politicianId)
         .order('event_timestamp', { ascending: false });
       if (error) throw error;
@@ -301,116 +282,6 @@ export function usePoliticianPosition(politicianId: string | undefined) {
   });
 }
 
-export function useAllPositions() {
-  return useQuery({
-    queryKey: ['all-positions'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('politician_positions')
-        .select('*, politicians!inner(name, party_name, party_abbreviation, country_code)');
-      if (error) throw error;
-      return (data || []).map((d: any) => ({
-        ...resolvePoliticalPosition(
-          d,
-          d.politicians?.party_name,
-          d.politicians?.party_abbreviation,
-          d.politicians?.country_code,
-        ),
-        name: d.politicians?.name,
-        party: d.politicians?.party_abbreviation,
-        partyName: d.politicians?.party_name,
-        country: d.politicians?.country_code,
-      }));
-    },
-  });
-}
-
-export interface PoliticianAssociate {
-  id: string;
-  associate_id: string;
-  relationship_type: string;
-  strength: number;
-  context: string | null;
-  is_domestic: boolean;
-  name: string;
-  party: string | null;
-  country_code: string;
-  country_name: string;
-  photo_url: string | null;
-  role: string | null;
-}
-
-export function usePoliticianAssociates(politicianId: string | undefined) {
-  return useQuery({
-    queryKey: ['politician-associates', politicianId],
-    queryFn: async () => {
-      if (!politicianId) return [];
-      // Get associations where this politician is either side
-      const [{ data: d1, error: e1 }, { data: d2, error: e2 }] = await Promise.all([
-        supabase
-          .from('politician_associations')
-          .select('id, associate_id, relationship_type, strength, context, is_domestic, politicians!politician_associations_associate_id_fkey(name, party_abbreviation, country_code, country_name, photo_url, role)')
-          .eq('politician_id', politicianId)
-          .order('strength', { ascending: false })
-          .limit(20),
-        supabase
-          .from('politician_associations')
-          .select('id, politician_id, relationship_type, strength, context, is_domestic, politicians!politician_associations_politician_id_fkey(name, party_abbreviation, country_code, country_name, photo_url, role)')
-          .eq('associate_id', politicianId)
-          .order('strength', { ascending: false })
-          .limit(20),
-      ]);
-      if (e1) throw e1;
-      if (e2) throw e2;
-
-      const seen = new Set<string>();
-      const results: PoliticianAssociate[] = [];
-
-      for (const r of d1 || []) {
-        const p = (r as any).politicians;
-        if (!p || seen.has(r.associate_id)) continue;
-        seen.add(r.associate_id);
-        results.push({
-          id: r.id,
-          associate_id: r.associate_id,
-          relationship_type: r.relationship_type,
-          strength: Number(r.strength),
-          context: r.context,
-          is_domestic: r.is_domestic,
-          name: p.name,
-          party: p.party_abbreviation,
-          country_code: p.country_code,
-          country_name: p.country_name,
-          photo_url: p.photo_url,
-          role: p.role,
-        });
-      }
-      for (const r of d2 || []) {
-        const p = (r as any).politicians;
-        if (!p || seen.has(r.politician_id)) continue;
-        seen.add(r.politician_id);
-        results.push({
-          id: r.id,
-          associate_id: r.politician_id,
-          relationship_type: r.relationship_type,
-          strength: Number(r.strength),
-          context: r.context,
-          is_domestic: r.is_domestic,
-          name: p.name,
-          party: p.party_abbreviation,
-          country_code: p.country_code,
-          country_name: p.country_name,
-          photo_url: p.photo_url,
-          role: p.role,
-        });
-      }
-
-      return results.sort((a, b) => b.strength - a.strength).slice(0, 20);
-    },
-    enabled: !!politicianId,
-  });
-}
-
 export function usePoliticiansByCountry(countryCode: string | undefined) {
   // Normalize the cache key by uppercasing the country code. Without
   // this, `/country/de` and `/country/DE` produce two separate cache
@@ -436,31 +307,19 @@ export function useCountryStats() {
   return useQuery({
     queryKey: ['country-stats'],
     queryFn: async () => {
-      const data = await fetchAllPoliticianRows<Pick<Politician, 'country_code' | 'country_name' | 'continent' | 'party_name'>>(
-        'country_code, country_name, continent, party_name',
-      );
-      
-      const countries = new Map<string, { code: string; name: string; continent: string; actorCount: number; parties: Set<string> }>();
-      for (const p of data) {
-        const existing = countries.get(p.country_code) || {
-          code: p.country_code,
-          name: p.country_name,
-          continent: p.continent || 'Unknown',
-          actorCount: 0,
-          parties: new Set<string>(),
-        };
-        existing.actorCount++;
-        if (p.party_name) existing.parties.add(p.party_name);
-        countries.set(p.country_code, existing);
-      }
-      
-      return Array.from(countries.values())
-        .map(c => ({
-          ...c,
-          partyCount: c.parties.size,
-          parties: Array.from(c.parties),
-        }))
-        .sort((left, right) => right.actorCount - left.actorCount || left.name.localeCompare(right.name));
+      const { data, error } = await supabase.rpc('get_public_country_stats');
+      if (error) throw error;
+      return (data || []).map((country) => ({
+        code: country.code,
+        name: country.name,
+        continent: country.continent,
+        actorCount: country.actor_count,
+        partyCount: country.party_count,
+        globalPartyCount: country.global_party_count,
+        parties: country.parties,
+        partiesTruncated: country.parties_truncated,
+      }));
     },
+    staleTime: 30 * 60 * 1000,
   });
 }

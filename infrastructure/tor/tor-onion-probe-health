@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+tor-bootstrap-health
+hostname_file=${ONION_PROBE_HOST_FILE:-/var/lib/tor/onion-service/hostname}
+hostname=$(tr -d '\r\n' <"$hostname_file")
+[ "${#hostname}" -eq 62 ]
+case "$hostname" in
+  *.onion) ;;
+  *) exit 1 ;;
+esac
+
+torsocks wget -q -T 25 -O /dev/null "http://${hostname}/healthz"

@@ -1,0 +1,220 @@
+name: poli-node
+
+x-hardened: &hardened
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+
+services:
+  postgres:
+    <<: *hardened
+    # The official entrypoint must initialize/chown the named volume before it
+    # permanently drops to postgres. These are the only restored capabilities.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    build:
+      context: .
+      dockerfile: Dockerfile.postgres
+    image: poli-track/poli-node-postgres:local
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?configure with ./configure.sh}
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+      NODE_IMPORTER_PASSWORD: ${NODE_IMPORTER_PASSWORD:?configure with ./configure.sh}
+      NODE_API_PASSWORD: ${NODE_API_PASSWORD:?configure with ./configure.sh}
+      NODE_AUTHENTICATOR_PASSWORD: ${NODE_AUTHENTICATOR_PASSWORD:?configure with ./configure.sh}
+    volumes:
+      - database:/var/lib/postgresql
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    read_only: true
+    tmpfs:
+      - /run/postgresql:uid=70,gid=70,mode=0775,nosuid,nodev,noexec
+      - /tmp:mode=1777,nosuid,nodev,noexec
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [data]
+    mem_limit: 2g
+
+  postgrest:
+    <<: *hardened
+    image: postgrest/postgrest:v14.16@sha256:bea1c76a856fa39d1e542d25911cf95d02fe2bf971992d033044ff209f1504b8
+    read_only: true
+    environment:
+      PGRST_DB_URI: postgres://node_authenticator:${NODE_AUTHENTICATOR_PASSWORD}@postgres:5432/postgres
+      PGRST_DB_SCHEMAS: published
+      PGRST_DB_ANON_ROLE: node_reader
+      PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:?configure with ./configure.sh}
+      PGRST_DB_POOL: 10
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [data, application]
+    mem_limit: 256m
+
+  api:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    image: poli-track/poli-node-agent:local
+    read_only: true
+    command: ["serve"]
+    environment:
+      DATABASE_URL: postgres://node_api:${NODE_API_PASSWORD}@postgres:5432/postgres
+      POLI_NODE_STATE_DIR: /var/lib/poli-node
+      RUNTIME_CONFIG_PATH: /run/poli-node/runtime-config.js
+      PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:?configure with ./configure.sh}
+    volumes:
+      - node-state:/var/lib/poli-node:ro
+      - runtime-config:/run/poli-node
+    tmpfs: ["/tmp:uid=1000,gid=1000,mode=0700"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [data, application]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8788/healthz').then(r=>{if(!r.ok)throw 0})"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+    mem_limit: 512m
+
+  updater:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    image: poli-track/poli-node-agent:local
+    read_only: true
+    command: ["update-loop"]
+    environment:
+      DATABASE_URL: postgres://node_importer:${NODE_IMPORTER_PASSWORD}@postgres:5432/postgres
+      POLI_NODE_STATE_DIR: /var/lib/poli-node
+      TUF_METADATA_URL: ${TUF_METADATA_URL:?set a trusted release metadata URL}
+      TUF_TARGETS_URL: ${TUF_TARGETS_URL:?set a trusted release target URL}
+      TUF_BOOTSTRAP_ROOT: /etc/poli-node/root.json
+      KUBO_API_URL: http://kubo:5001
+      TOR_SOCKS_URL: socks5h://tor-client:9050
+      UPDATE_INTERVAL_SECONDS: ${UPDATE_INTERVAL_SECONDS:-3600}
+      RUNTIME_CONFIG_PATH: /run/poli-node/runtime-config.js
+      PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:?configure with ./configure.sh}
+    volumes:
+      - node-state:/var/lib/poli-node
+      - runtime-config:/run/poli-node
+      - ./trust/root.json:/etc/poli-node/root.json:ro
+    tmpfs: ["/tmp:uid=1000,gid=1000,mode=0700"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      kubo: { condition: service_healthy }
+    networks: [data, application, replication, tor-egress]
+    mem_limit: 1g
+
+  kubo:
+    <<: *hardened
+    # Named-volume initialization preserves this directory's uid/gid from the
+    # image. Fail closed on an incorrectly owned external volume instead of
+    # retaining a privileged init process for the daemon's full lifetime.
+    user: "1000:100"
+    build:
+      context: .
+      dockerfile: Dockerfile.kubo
+    image: poli-track/poli-node-kubo:local
+    environment:
+      POLI_NODE_MODE: ${POLI_NODE_MODE:-local-archive}
+      POLI_NODE_STORAGE_MAX: ${POLI_NODE_STORAGE_MAX:-50GB}
+      IPFS_TELEMETRY: "off"
+      DO_NOT_TRACK: "1"
+    volumes:
+      - ipfs:/data/ipfs
+      - ./kubo-init:/container-init.d:ro
+    read_only: true
+    tmpfs: ["/tmp:uid=1000,gid=100,mode=0700,nosuid,nodev,noexec"]
+    healthcheck:
+      test: [CMD, ipfs, id]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    networks: [replication]
+    mem_limit: 1g
+    ports:
+      - "${POLI_NODE_SWARM_BIND:-127.0.0.1}:4001:4001"
+      - "${POLI_NODE_SWARM_BIND:-127.0.0.1}:4001:4001/udp"
+
+  gateway:
+    <<: *hardened
+    build:
+      context: ../caddy
+      dockerfile: Dockerfile
+    image: poli-track/caddy:local
+    read_only: true
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - node-state:/srv/poli-node:ro
+      - runtime-config:/run/poli-node:ro
+    tmpfs: ["/tmp:uid=65532,gid=101,mode=0700"]
+    depends_on:
+      api: { condition: service_healthy }
+      postgrest: { condition: service_started }
+    networks: [application, edge]
+    ports:
+      - "${POLI_NODE_HTTP_BIND:-127.0.0.1}:8080:8080"
+    mem_limit: 256m
+
+  tor-client:
+    <<: *hardened
+    profiles: [tor]
+    build:
+      context: ../tor
+      dockerfile: Dockerfile
+    image: poli-track/tor:local
+    read_only: true
+    volumes:
+      - tor-data:/var/lib/tor/data
+      - onion-keys:/var/lib/tor/onion-service:ro
+      - ./torrc.client:/etc/tor/torrc:ro
+    tmpfs: ["/tmp:uid=100,gid=101,mode=0700"]
+    healthcheck:
+      test: [CMD, tor-onion-probe-health]
+      interval: 30s
+      timeout: 30s
+      retries: 30
+    networks: [tor-egress]
+    mem_limit: 256m
+
+  tor-onion:
+    <<: *hardened
+    profiles: [onion]
+    build:
+      context: ../tor
+      dockerfile: Dockerfile
+    image: poli-track/tor:local
+    read_only: true
+    volumes:
+      - tor-onion-data:/var/lib/tor/data
+      - onion-keys:/var/lib/tor/onion-service
+      - ./torrc:/etc/tor/torrc:ro
+    tmpfs: ["/tmp:uid=100,gid=101,mode=0700"]
+    healthcheck:
+      test: [CMD, tor-onion-bootstrap-health]
+      interval: 15s
+      timeout: 5s
+      retries: 30
+    networks: [application]
+    mem_limit: 256m
+
+networks:
+  edge:
+  application:
+  data:
+    internal: true
+  replication:
+  tor-egress:
+
+volumes:
+  database:
+  node-state:
+  runtime-config:
+  ipfs:
+  tor-data:
+  tor-onion-data:
+  onion-keys:

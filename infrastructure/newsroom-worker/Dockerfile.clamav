@@ -1,0 +1,6 @@
+FROM clamav/clamav:1.5.3@sha256:d06c1d6a451d616e1dd79b42f44c8c8c291bba9cf4e75ebc4d0e43c1c6dd87bb
+
+COPY --chmod=0555 clamav-ready-health /usr/local/bin/clamav-ready-health
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=6m --retries=10 \
+  CMD ["clamav-ready-health"]

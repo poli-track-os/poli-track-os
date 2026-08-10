@@ -18,7 +18,7 @@ export async function handleData(ctx: EnvelopeContext) {
     runsRes,
   ] = await Promise.all([
     supabase.from("politicians").select("id", { count: "exact", head: true }),
-    supabase.from("political_events").select("id", { count: "exact", head: true }),
+    supabase.from("political_events").select("id", { count: "exact", head: true }).eq("pending_review", false),
     supabase.from("proposals").select("id", { count: "exact", head: true }),
     supabase.from("politicians").select("country_code, country_name, continent"),
     supabase.from("proposals").select("country_code, country_name, status, policy_area"),

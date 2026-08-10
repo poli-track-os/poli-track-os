@@ -1,21 +1,21 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import ActorTimeline from '@/components/ActorTimeline';
 import ActorCharts from '@/components/ActorCharts';
-import { usePolitician, usePoliticianEvents, usePoliticianFinances, usePoliticianInvestments, usePoliticianOfficeCompensation, usePoliticianPosition, useAllPositions, usePoliticianAssociates } from '@/hooks/use-politicians';
+import { usePolitician, usePoliticianEvents, usePoliticianFinances, usePoliticianInvestments, usePoliticianOfficeCompensation, usePoliticianPosition } from '@/hooks/use-politicians';
+import { usePublicPositionGroups } from '@/hooks/use-public-directory';
 import { useCountryMetadata } from '@/hooks/use-country-metadata';
 import { usePartyMetadata } from '@/hooks/use-party-metadata';
-import { useWikipediaPageSummary } from '@/hooks/use-wikipedia-page';
 import { useProposalsByCountry } from '@/hooks/use-proposals';
 import { statusLabels, statusColors } from '@/hooks/use-proposals';
-import { ExternalLink, TrendingUp, Building2, Briefcase, DollarSign, Compass, Users, Globe, Handshake, FileText } from 'lucide-react';
+import { ExternalLink, TrendingUp, Building2, Briefcase, DollarSign, Compass, Users, FileText } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { PoliticalCompassChart, IdeologyLegend } from '@/components/PoliticalCompass';
 import { PolicyRadarChart, PoliticalAxesBar, KeyPositionsList } from '@/components/PolicyRadar';
 import LinkedPersonTextList from '@/components/LinkedPersonTextList';
 import { SourceBadge, ProvenanceBar } from '@/components/SourceBadge';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router';
 import { buildCountryRoute, buildInternalPersonRoute, buildPartyRoute, isSamePersonName } from '@/lib/internal-links';
 import { getIdeologyDisplayLabel, hasRenderablePolicyAxes } from '@/lib/political-positioning';
 import { cleanInfoboxValues } from '@/lib/wiki-text';
@@ -179,8 +179,7 @@ const ActorDetail = () => {
   const { data: investments = [] } = usePoliticianInvestments(id);
   const { data: officeCompensation = [] } = usePoliticianOfficeCompensation(id);
   const { data: position } = usePoliticianPosition(id);
-  const { data: allPositions = [] } = useAllPositions();
-  const { data: associates = [] } = usePoliticianAssociates(id);
+  const { data: positionGroups } = usePublicPositionGroups();
   const countryCode = actor?.countryId?.toUpperCase();
   const { data: countryMetadata } = useCountryMetadata(countryCode, actor?.canton);
   const partyLookupName =
@@ -188,10 +187,6 @@ const ActorDetail = () => {
     (actor?.party && actor.party !== 'Independent' && actor.party !== 'unknown' ? actor.party : undefined);
   const { data: partyMetadata } = usePartyMetadata(partyLookupName, actor?.canton);
   const { data: countryProposals = [] } = useProposalsByCountry(countryCode);
-  const needsWikipediaFallback = Boolean(
-    actor?.wikipediaUrl && (!actor.wikipediaSummary || !actor.biography || !actor.photoUrl || !actor.wikipediaData?.description),
-  );
-  const { data: wikipediaFallback } = useWikipediaPageSummary(actor?.wikipediaUrl, needsWikipediaFallback);
 
   if (isLoading) {
     return (
@@ -225,11 +220,13 @@ const ActorDetail = () => {
   const infobox = cleanInfoboxValues(rawInfobox);
   const wikipediaDescription =
     (typeof actor.wikipediaData?.description === 'string' ? actor.wikipediaData.description : null) ||
-    wikipediaFallback?.description ||
     null;
-  const wikipediaSummary = actor.wikipediaSummary || wikipediaFallback?.extract || actor.biography || null;
-  const actorPhotoUrl = actor.photoUrl || actor.wikipediaImageUrl || wikipediaFallback?.imageUrl || undefined;
-  const wikipediaUrl = actor.wikipediaUrl || wikipediaFallback?.canonicalUrl || undefined;
+  const wikipediaSummary = actor.wikipediaSummary || actor.biography || null;
+  const actorPhotoUrl = actor.photoUrl || actor.wikipediaImageUrl || undefined;
+  const wikipediaUrl = actor.wikipediaUrl || undefined;
+  const hasStoredWikipediaEnrichment = Boolean(
+    actor.enrichedAt || actor.wikipediaSummary || actor.wikipediaData,
+  );
   const countryRoute = buildCountryRoute(actor.countryId) || '/explore';
   const partyLabel = actor.partyName || actor.party;
   const resolvedPartyName = partyMetadata?.partyName || partyLabel;
@@ -289,7 +286,6 @@ const ActorDetail = () => {
     { label: 'Party context', value: Boolean(partyMetadata || partyRoute) },
     { label: 'Policy model', value: Boolean(hasOrientationEstimate || (displayedIdeology && displayedIdeology !== 'Unclassified')) },
     { label: 'Committees', value: actor.committees.length > 0 },
-    { label: 'Associates', value: associates.length > 0 },
     { label: 'Finances', value: Boolean(finances) },
     { label: 'Country proposals', value: countryProposals.length > 0 },
     { label: 'Source attribution', value: attributedFieldCount > 0 || Boolean(actor.sourceUrl) },
@@ -307,10 +303,17 @@ const ActorDetail = () => {
 
   // Ensure current politician is always in the compass positions list
   const compassPositions = (() => {
-    if (!position) return allPositions;
-    const hasCurrentPolitician = allPositions.some((p: any) => p.politician_id === id);
-    if (hasCurrentPolitician) return allPositions;
-    return [...allPositions, { ...position, politician_id: id, name: actor.name }];
+    const sampledPositions = (positionGroups?.items ?? []).flatMap((cluster) => cluster.members.map((member) => ({
+      politician_id: member.id,
+      name: member.name,
+      ideology_label: cluster.family,
+      economic_score: member.economic,
+      social_score: member.social,
+    })));
+    if (!position) return sampledPositions;
+    const hasCurrentPolitician = sampledPositions.some((sample) => sample.politician_id === id);
+    if (hasCurrentPolitician) return sampledPositions;
+    return [...sampledPositions, { ...position, politician_id: id, name: actor.name }];
   })();
 
   return (
@@ -367,14 +370,14 @@ const ActorDetail = () => {
               </section>
             )}
 
-            <section className="mb-8">
-              <h2 className="text-xs font-mono font-bold text-muted-foreground mb-3 flex items-center gap-2">
+            <section className="mb-8" aria-labelledby="profile-dossier-heading">
+              <h2 id="profile-dossier-heading" className="text-xs font-mono font-bold text-muted-foreground mb-3 flex items-center gap-2">
                 <Briefcase className="w-3 h-3" />
                 PROFILE DOSSIER
               </h2>
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 min-w-0">
-                <div className="brutalist-border p-4 bg-card min-w-0">
-                  <p className="text-[10px] font-mono font-bold text-muted-foreground mb-3">OFFICE RECORD</p>
+              <div className="space-y-4 min-w-0" data-testid="profile-dossier-sections">
+                <section className="brutalist-border p-4 bg-card min-w-0" aria-labelledby="profile-office-record-heading">
+                  <h3 id="profile-office-record-heading" className="text-[10px] font-mono font-bold text-muted-foreground mb-3">OFFICE RECORD</h3>
                   <dl className="space-y-3 font-mono text-xs">
                     <div>
                       <dt className="text-[9px] uppercase tracking-wide text-muted-foreground">Role</dt>
@@ -418,10 +421,10 @@ const ActorDetail = () => {
                       <dd className="font-bold mt-0.5 break-words">{getDataSourceLabel(actor.dataSource)}</dd>
                     </div>
                   </dl>
-                </div>
+                </section>
 
-                <div className="brutalist-border p-4 bg-card min-w-0">
-                  <p className="text-[10px] font-mono font-bold text-muted-foreground mb-3">COUNTRY CONTEXT</p>
+                <section className="brutalist-border p-4 bg-card min-w-0" aria-labelledby="profile-country-context-heading">
+                  <h3 id="profile-country-context-heading" className="text-[10px] font-mono font-bold text-muted-foreground mb-3">COUNTRY CONTEXT</h3>
                   <dl className="space-y-3 font-mono text-xs">
                     <div>
                       <dt className="text-[9px] uppercase tracking-wide text-muted-foreground">Capital</dt>
@@ -448,7 +451,7 @@ const ActorDetail = () => {
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[9px] uppercase tracking-wide text-muted-foreground">Tracked officeholders</dt>
+                      <dt className="text-[9px] uppercase tracking-wide text-muted-foreground">Source-listed national leaders</dt>
                       <dd className="font-bold mt-0.5">{countryOfficeholderCount || '—'}</dd>
                     </div>
                     <div>
@@ -466,10 +469,10 @@ const ActorDetail = () => {
                       </a>
                     )}
                   </div>
-                </div>
+                </section>
 
-                <div className="brutalist-border p-4 bg-card min-w-0">
-                  <p className="text-[10px] font-mono font-bold text-muted-foreground mb-3">PARTY CONTEXT</p>
+                <section className="brutalist-border p-4 bg-card min-w-0" aria-labelledby="profile-party-context-heading">
+                  <h3 id="profile-party-context-heading" className="text-[10px] font-mono font-bold text-muted-foreground mb-3">PARTY CONTEXT</h3>
                   <dl className="space-y-3 font-mono text-xs">
                     <div>
                       <dt className="text-[9px] uppercase tracking-wide text-muted-foreground">Resolved party</dt>
@@ -526,7 +529,7 @@ const ActorDetail = () => {
                       </a>
                     )}
                   </div>
-                </div>
+                </section>
               </div>
             </section>
 
@@ -650,99 +653,15 @@ const ActorDetail = () => {
               </section>
             )}
 
-            {/* Close Associates Network */}
-            {associates.length > 0 && (
-              <section className="mb-8">
-                <h2 className="text-xs font-mono font-bold text-muted-foreground mb-3 flex items-center gap-2">
-                  <Users className="w-3 h-3" />
-                  CLOSE ASSOCIATES · {associates.length} connections
-                </h2>
-
-                {(() => {
-                  const domestic = associates.filter(a => a.is_domestic);
-                  const international = associates.filter(a => !a.is_domestic);
-                  const typeIcon = (type: string) => {
-                    switch (type) {
-                      case 'party_ally': return '🤝';
-                      case 'coalition_partner': return '🏛️';
-                      case 'committee_peer': return '📋';
-                      case 'international_ally': return '🌍';
-                      case 'mentor': return '🎓';
-                      case 'rival': return '⚔️';
-                      default: return '🔗';
-                    }
-                  };
-                  const typeLabel = (type: string) => type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-
-                  const renderAssociate = (a: typeof associates[0]) => (
-                    <RouterLink
-                      key={a.id}
-                      to={`/actors/${a.associate_id}`}
-                      className="flex items-center gap-2.5 p-2 rounded hover:bg-muted/50 transition-colors group"
-                    >
-                      {a.photo_url ? (
-                        <img src={a.photo_url} alt={a.name} className="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-border" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-bold flex-shrink-0">
-                          {a.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-medium group-hover:text-primary truncate">{a.name}</div>
-                        <div className="text-[10px] font-mono text-muted-foreground truncate">
-                          {a.party && <span className="mr-1">{a.party}</span>}
-                          <span>{a.country_code}</span>
-                          {a.role && <span className="ml-1">· {a.role.slice(0, 30)}</span>}
-                        </div>
-                      </div>
-                      <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
-                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-muted">{typeIcon(a.relationship_type)} {typeLabel(a.relationship_type)}</span>
-                        <div className="flex items-center gap-1">
-                          <div className="w-12 h-1 bg-muted rounded-full overflow-hidden">
-                            <div className="h-full bg-primary rounded-full" style={{ width: `${(a.strength / 10) * 100}%` }} />
-                          </div>
-                          <span className="text-[9px] font-mono text-muted-foreground">{a.strength}</span>
-                        </div>
-                      </div>
-                    </RouterLink>
-                  );
-
-                  return (
-                    <div>
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        {domestic.length > 0 && (
-                          <div className="brutalist-border bg-card p-3">
-                            <div className="flex items-center gap-1.5 mb-2">
-                              <Handshake className="w-3 h-3 text-muted-foreground" />
-                              <span className="text-[10px] font-mono font-bold text-muted-foreground">DOMESTIC ({domestic.length})</span>
-                            </div>
-                            <div className="space-y-0.5 max-h-[300px] overflow-y-auto">
-                              {domestic.map(renderAssociate)}
-                            </div>
-                          </div>
-                        )}
-                        {international.length > 0 && (
-                          <div className="brutalist-border bg-card p-3">
-                            <div className="flex items-center gap-1.5 mb-2">
-                              <Globe className="w-3 h-3 text-muted-foreground" />
-                              <span className="text-[10px] font-mono font-bold text-muted-foreground">INTERNATIONAL ({international.length})</span>
-                            </div>
-                            <div className="space-y-0.5 max-h-[300px] overflow-y-auto">
-                              {international.map(renderAssociate)}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                      <ProvenanceBar sources={[
-                        { label: 'EP group membership', url: 'https://www.europarl.europa.eu/meps/en/home', type: 'official' },
-                        { label: 'Committee co-membership', type: 'fact' },
-                        { label: 'Coalition analysis', type: 'model' },
-                      ]} />
-                    </div>
-                  );
-                })()}
-              </section>
-            )}
+            <section className="mb-8 brutalist-border p-4 bg-card" role="note">
+              <h2 className="text-xs font-mono font-bold text-muted-foreground mb-2 flex items-center gap-2">
+                <Users className="w-3 h-3" />
+                REVIEW-GATED RELATIONSHIPS
+              </h2>
+              <p className="text-xs font-mono text-muted-foreground">
+                Inferred associations are excluded until independently reviewed and published with evidence.
+              </p>
+            </section>
 
             {/* Financial Overview */}
             {finances && (
@@ -1171,7 +1090,7 @@ const ActorDetail = () => {
                 </div>
                 <div className="flex justify-between font-mono text-xs">
                   <span>Wikipedia enriched</span>
-                  <span className="font-bold">{actor.enrichedAt || wikipediaFallback ? '✓' : '—'}</span>
+                  <span className="font-bold">{hasStoredWikipediaEnrichment ? '✓' : '—'}</span>
                 </div>
               </div>
               <ProvenanceBar sources={[

@@ -1,30 +1,35 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useCountryStats, usePoliticians } from '@/hooks/use-politicians';
+import { mapPoliticianToActor, useCountryStats, useRecentPoliticians } from '@/hooks/use-politicians';
 
 const {
   fromMock,
   selectMock,
   orderMock,
-  rangeMock,
+  limitMock,
+  rpcMock,
 } = vi.hoisted(() => {
-  const rangeMock = vi.fn();
-  const orderMock = vi.fn(() => ({ range: rangeMock }));
-  const selectMock = vi.fn(() => ({ order: orderMock }));
+  const limitMock = vi.fn();
+  const builder = { order: vi.fn(), limit: limitMock };
+  builder.order.mockImplementation(() => builder);
+  const selectMock = vi.fn(() => builder);
   const fromMock = vi.fn(() => ({ select: selectMock }));
+  const rpcMock = vi.fn();
 
   return {
     fromMock,
     selectMock,
-    orderMock,
-    rangeMock,
+    orderMock: builder.order,
+    limitMock,
+    rpcMock,
   };
 });
 
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: fromMock,
+    rpc: rpcMock,
   },
 }));
 
@@ -61,18 +66,19 @@ function makePoliticianRow(overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
-function PoliticiansProbe() {
-  const { data = [], isLoading } = usePoliticians();
-  if (isLoading) return <div>loading</div>;
-  const hasSergio = data.some((actor) => actor.name === 'Sergio Mattarella');
-  return <div>{`${data.length}:${hasSergio}`}</div>;
-}
-
 function CountryStatsProbe() {
   const { data = [], isLoading } = useCountryStats();
   if (isLoading) return <div>loading</div>;
   const italy = data.find((country) => country.code === 'IT');
-  return <div>{italy ? `${italy.code}:${italy.actorCount}` : 'missing-it'}</div>;
+  return <div>{italy
+    ? `${italy.code}:${italy.actorCount}:${italy.partyCount}:${italy.globalPartyCount}:${italy.parties.length}:${italy.partiesTruncated}`
+    : 'missing-it'}</div>;
+}
+
+function RecentPoliticiansProbe() {
+  const { data = [], isLoading } = useRecentPoliticians();
+  if (isLoading) return <div>loading</div>;
+  return <div>{data.map((actor) => actor.name).join(',')}</div>;
 }
 
 function renderWithQueryClient(ui: React.ReactNode) {
@@ -91,70 +97,65 @@ function renderWithQueryClient(ui: React.ReactNode) {
   );
 }
 
-describe('politicians pagination hooks', () => {
+describe('bounded politician hooks', () => {
   beforeEach(() => {
     fromMock.mockClear();
     selectMock.mockClear();
     orderMock.mockClear();
-    rangeMock.mockReset();
+    limitMock.mockReset();
+    rpcMock.mockReset();
   });
 
-  it('loads actor rows beyond the first 1000-record page', async () => {
-    const firstPage = Array.from({ length: 1000 }, (_, index) => makePoliticianRow({
-      id: `actor-${index}`,
-      name: `Actor ${index.toString().padStart(4, '0')}`,
-    }));
-    const secondPage = [
-      makePoliticianRow({
-        id: 'actor-sergio',
-        name: 'Sergio Mattarella',
-        country_code: 'IT',
-        country_name: 'Italy',
-        role: 'Head of State',
-      }),
-    ];
-
-    rangeMock.mockImplementation(async (from: number) => ({
-      data: from === 0 ? firstPage : from === 1000 ? secondPage : [],
-      error: null,
-    }));
-
-    renderWithQueryClient(<PoliticiansProbe />);
-
-    await waitFor(() => {
-      expect(screen.getByText('1001:true')).toBeInTheDocument();
-    });
-
-    expect(rangeMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('builds country stats from every politicians page, not only the first page', async () => {
-    const firstPage = Array.from({ length: 1000 }, (_, index) => ({
-      country_code: 'DE',
-      country_name: 'Germany',
-      continent: 'Europe',
-      party_name: index % 2 === 0 ? 'CDU' : 'SPD',
-    }));
-    const secondPage = [
-      {
-        country_code: 'IT',
-        country_name: 'Italy',
+  it('maps bounded server-side country aggregates without loading politician pages', async () => {
+    rpcMock.mockResolvedValue({
+      data: [{
+        code: 'IT',
+        name: 'Italy',
         continent: 'Europe',
-        party_name: null,
-      },
-    ];
-
-    rangeMock.mockImplementation(async (from: number) => ({
-      data: from === 0 ? firstPage : from === 1000 ? secondPage : [],
+        actor_count: 1,
+        party_count: 51,
+        global_party_count: 73,
+        parties: Array.from({ length: 50 }, (_, index) => `Party ${index + 1}`),
+        parties_truncated: true,
+      }],
       error: null,
-    }));
+    });
 
     renderWithQueryClient(<CountryStatsProbe />);
 
     await waitFor(() => {
-      expect(screen.getByText('IT:1')).toBeInTheDocument();
+      expect(screen.getByText('IT:1:51:73:50:true')).toBeInTheDocument();
     });
 
-    expect(rangeMock).toHaveBeenCalledTimes(2);
+    expect(rpcMock).toHaveBeenCalledWith('get_public_country_stats');
+    expect(fromMock).not.toHaveBeenCalled();
+  });
+
+  it('loads exactly twelve recently updated politicians through a bounded query', async () => {
+    limitMock.mockResolvedValue({
+      data: [makePoliticianRow({ id: 'actor-recent', name: 'Recent Actor' })],
+      error: null,
+    });
+
+    renderWithQueryClient(<RecentPoliticiansProbe />);
+
+    await waitFor(() => expect(screen.getByText('Recent Actor')).toBeInTheDocument());
+    expect(selectMock).toHaveBeenCalledWith('*');
+    expect(orderMock).toHaveBeenNthCalledWith(1, 'updated_at', { ascending: false });
+    expect(orderMock).toHaveBeenNthCalledWith(2, 'id', { ascending: true });
+    expect(limitMock).toHaveBeenCalledWith(12);
+  });
+
+  it('blocks remote actor images by default and permits them only after explicit opt-in', () => {
+    window.POLI_TRACK_RUNTIME_CONFIG = {};
+    expect(mapPoliticianToActor(makePoliticianRow({ photo_url: 'https://commons.wikimedia.org/example.jpg' }) as never).photoUrl)
+      .toBeUndefined();
+
+    window.POLI_TRACK_RUNTIME_CONFIG = { allowRemoteMedia: true };
+    expect(mapPoliticianToActor(makePoliticianRow({ photo_url: 'http://commons.wikimedia.org/example.jpg' }) as never).photoUrl)
+      .toBe('https://commons.wikimedia.org/example.jpg');
+    expect(mapPoliticianToActor(makePoliticianRow({ photo_url: 'data:image/svg+xml,unsafe' }) as never).photoUrl)
+      .toBeUndefined();
+    window.POLI_TRACK_RUNTIME_CONFIG = {};
   });
 });

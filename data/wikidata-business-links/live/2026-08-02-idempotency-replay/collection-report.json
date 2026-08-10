@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-08-02T17:50:27.423Z",
+  "mode": "apply",
+  "network": {
+    "tor_required": true,
+    "socks_proxy": "127.0.0.1:19050"
+  },
+  "roster": {
+    "total": 11296,
+    "with_direct_wikidata_qid": 9689,
+    "with_wikidata_alias_qid": 752,
+    "with_wikidata_qid_and_entity": 10441,
+    "missing_wikidata_qid": 853,
+    "missing_entity_id": 2,
+    "scanned": 20,
+    "unresolved_by_country": {
+      "DE": 632,
+      "PT": 189,
+      "GR": 5,
+      "CZ": 21,
+      "DK": 1,
+      "ES": 1,
+      "IT": 1,
+      "HU": 3
+    },
+    "unresolved_by_source": {
+      "official_record": 820,
+      "eu_parliament": 33
+    }
+  },
+  "coverage": {
+    "politicians_with_links": 1,
+    "politicians_without_links_in_selected_properties": 19,
+    "links_total": 1,
+    "by_predicate": {
+      "employed_by": 1
+    },
+    "by_country": {
+      "AU": 1
+    },
+    "note": "No returned link means only that the selected Wikidata employer and inverse board-member properties had no statement that was not explicitly ended; it does not mean the politician has no business relationship."
+  },
+  "artifacts": {
+    "raw_directory": "data/wikidata-business-links/live/2026-08-02-idempotency-replay/raw",
+    "normalized_links": "data/wikidata-business-links/live/2026-08-02-idempotency-replay/normalized/wikidata-business-links.jsonl",
+    "unresolved_identities": "data/wikidata-business-links/live/2026-08-02-idempotency-replay/normalized/unresolved-politician-identities.jsonl"
+  },
+  "apply": {
+    "object_entities_created": 0,
+    "aliases_created": 0,
+    "sources_attempted": 1,
+    "relationships_created": 0,
+    "review_rows_created": 0
+  },
+  "limitations": [
+    "Wikidata is a collaborative secondary source, not an official company register.",
+    "Only direct P108 (employer) and inverse organization P3320 (board member) statements are collected in this pass.",
+    "Generic P1830 ownership statements are excluded because they mix companies with property, pets, books, and other non-business objects.",
+    "A missing end-date is not proof that a relationship remains active; every row is hidden pending review.",
+    "Shared employers, co-membership, family ties, and other indirect paths are not inferred by this collector.",
+    "Object entities remain kind=unknown until an official registry resolves their legal identity."
+  ]
+}

@@ -3,41 +3,41 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "@/App";
 import { THEME_STORAGE_KEY } from "@/hooks/use-theme-mode";
 
-vi.mock("@/hooks/use-politicians", () => ({
-  usePoliticians: () => ({
-    data: [
-      {
-        id: "actor-1",
-        name: "Ada Lovelace",
-        partyId: "party-1",
-        party: "IND",
-        canton: "Berlin",
-        cityId: "city-1",
-        countryId: "de",
-        role: "MEP",
-        jurisdiction: "federal",
-        committees: ["Budget"],
-        recentVotes: [],
-        revisionId: "rev-actor1",
-        updatedAt: "2026-04-12T10:00:00Z",
-      },
-    ],
-    isLoading: false,
-  }),
-  useCountryStats: () => ({
-    data: [
-      {
-        code: "DE",
-        name: "Germany",
-        continent: "Europe",
-        actorCount: 1,
-        partyCount: 1,
-        parties: ["Independent"],
-      },
-    ],
-    isLoading: false,
-  }),
-}));
+vi.mock("@/hooks/use-politicians", () => {
+  const actor = {
+    id: "actor-1",
+    name: "Ada Lovelace",
+    partyId: "party-1",
+    party: "IND",
+    canton: "Berlin",
+    cityId: "city-1",
+    countryId: "de",
+    role: "MEP",
+    jurisdiction: "federal",
+    committees: ["Budget"],
+    recentVotes: [],
+    revisionId: "rev-actor1",
+    updatedAt: "2026-04-12T10:00:00Z",
+  };
+
+  return {
+    useRecentPoliticians: () => ({ data: [actor], isLoading: false, error: null }),
+    useCountryStats: () => ({
+      data: [
+        {
+          code: "DE",
+          name: "Germany",
+          continent: "Europe",
+          actorCount: 1,
+          partyCount: 1,
+          parties: ["Independent"],
+        },
+      ],
+      isLoading: false,
+      error: null,
+    }),
+  };
+});
 
 vi.mock("@/hooks/use-proposals", () => ({
   useProposals: () => ({

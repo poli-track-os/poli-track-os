@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeModeProvider } from '@/components/ThemeModeProvider';
 import Timeline from '@/pages/Timeline';
@@ -14,6 +14,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 
 vi.mock('@/hooks/use-politicians', () => ({
+  PUBLIC_POLITICAL_EVENT_COLUMNS: 'id, politician_id, event_type, title, source, source_url, event_timestamp, trust_level',
   useCountryStats: () => ({
     data: [
       {
@@ -84,7 +85,6 @@ function renderTimelineWithBase() {
       <ThemeModeProvider theme="light" toggleTheme={() => {}}>
         <MemoryRouter
           basename="/poli-track-os"
-          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
           initialEntries={['/poli-track-os/timeline']}
         >
           <Routes>

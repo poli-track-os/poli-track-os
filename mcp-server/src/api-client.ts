@@ -8,6 +8,8 @@
 
 export interface ApiClientOptions {
   baseUrl: string;
+  accessToken?: string;
+  /** @deprecated Use accessToken. Retained for configuration compatibility. */
   apiKey?: string;
   fetchImpl?: typeof fetch;
 }
@@ -39,15 +41,29 @@ export class ApiError extends Error {
 
 export class ApiClient {
   private baseUrl: string;
-  private apiKey?: string;
+  private accessToken?: string;
   private fetchImpl: typeof fetch;
 
   constructor(options: ApiClientOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
-    this.apiKey = options.apiKey;
+    this.accessToken = options.accessToken ?? options.apiKey;
     this.fetchImpl = options.fetchImpl ?? (globalThis.fetch as typeof fetch);
     if (!this.fetchImpl) {
       throw new Error("No global fetch available. Use Node 18+ or pass fetchImpl.");
+    }
+  }
+
+  private async fetchWithTimeout(
+    input: string,
+    init: RequestInit,
+    timeoutMs: number,
+  ): Promise<Response> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await this.fetchImpl(input, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -63,9 +79,11 @@ export class ApiClient {
     }
 
     const headers: Record<string, string> = { Accept: accept };
-    if (this.apiKey) headers.Authorization = `Bearer ${this.apiKey}`;
+    if (this.accessToken) headers.Authorization = `Bearer ${this.accessToken}`;
 
-    const res = await this.fetchImpl(url.toString(), { headers });
+    const res = await this.fetchWithTimeout(url.toString(), {
+      headers,
+    }, 10_000);
     const contentType = res.headers.get("content-type") || "";
 
     // Markdown fast path: return as-is inside a synthetic envelope.
@@ -94,5 +112,37 @@ export class ApiClient {
       throw new ApiError(err.code, err.message, err.http_status);
     }
     return body;
+  }
+
+  async post<T extends Record<string, unknown> = Record<string, unknown>>(
+    path: string,
+    payload: Record<string, unknown>,
+  ): Promise<T> {
+    const url = new URL(this.baseUrl + (path.startsWith("/") ? path : `/${path}`));
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    };
+    if (this.accessToken) headers.Authorization = `Bearer ${this.accessToken}`;
+    const res = await this.fetchWithTimeout(url.toString(), {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    }, 15_000);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch (error) {
+      throw new ApiError("BAD_RESPONSE", `Non-JSON response from ${url.pathname}: ${String(error)}`, res.status);
+    }
+    if (!res.ok) {
+      const failure = body as { error?: { code?: string; message?: string } };
+      throw new ApiError(
+        failure.error?.code ?? "HTTP_ERROR",
+        failure.error?.message ?? `HTTP ${res.status}`,
+        res.status,
+      );
+    }
+    return body as T;
   }
 }

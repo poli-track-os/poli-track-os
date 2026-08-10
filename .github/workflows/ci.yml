@@ -30,8 +30,19 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - name: Pin npm
+        run: npm install --global npm@10.9.7
+
+      - name: Report toolchain
+        run: |
+          node --version
+          npm --version
+
       - name: Install dependencies
         run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=moderate
 
       - name: Lint
         run: npm run lint
@@ -44,3 +55,107 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  node-packages:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - directory: mcp-server
+            system_packages: ""
+          - directory: companion
+            system_packages: ""
+          - directory: newsroom-worker
+            system_packages: ""
+          - directory: infrastructure/poli-node/agent
+            system_packages: zstd
+
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.directory }}/package-lock.json
+
+      - name: Pin npm
+        run: npm install --global npm@10.9.7
+
+      - name: Install system test dependencies
+        if: matrix.system_packages != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ${{ matrix.system_packages }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=moderate
+
+      - name: Build and test
+        run: npm test
+
+  edge-functions:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.1.4
+
+      - name: Check every frozen function graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          checked=0
+          while IFS= read -r entry; do
+            directory=$(dirname "$entry")
+            deno check --config "$directory/deno.json" --frozen "$entry"
+            checked=$((checked + 1))
+          done < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | LC_ALL=C sort)
+          test "$checked" -gt 0
+          echo "Checked $checked frozen Edge Function graphs"
+
+      - name: Test Edge authentication boundaries
+        run: deno test --allow-net=127.0.0.1 --config supabase/functions/mcp/deno.json --frozen supabase/functions/mcp/auth_test.ts
+
+  database:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v2
+        with:
+          version: 2.111.0
+
+      - name: Start migrated local database
+        run: supabase db start
+
+      - name: Run database tests
+        run: supabase test db --local supabase/tests
+
+      - name: Verify generated database types
+        run: |
+          supabase gen types typescript --local > "$RUNNER_TEMP/database-types.ts"
+          perl -0pi -e 's/\n+\z/\n/' "$RUNNER_TEMP/database-types.ts"
+          if ! cmp --silent src/integrations/supabase/types.ts "$RUNNER_TEMP/database-types.ts"; then
+            diff --unified src/integrations/supabase/types.ts "$RUNNER_TEMP/database-types.ts" || true
+            echo "::error::Supabase database types are stale. Regenerate src/integrations/supabase/types.ts."
+            exit 1
+          fi

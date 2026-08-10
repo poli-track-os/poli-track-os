@@ -1,0 +1,138 @@
+name: poli-track-newsroom-worker
+
+x-hardened: &hardened
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 128
+
+services:
+  secret-custodian:
+    <<: *hardened
+    image: poli-track/newsroom-worker:local
+    user: "0:0"
+    read_only: true
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    command: [--prepare-secrets]
+    network_mode: none
+    secrets:
+      - worker_database_url
+      - supabase_service_role_key
+      - vault_token
+      - google_drive_client_id
+      - google_drive_client_secret
+    environment:
+      WORKER_JOB_TYPES: ${WORKER_JOB_TYPES:-evidence_verify,connector_browse,connector_sync,connector_watch_renew,evidence_compare,entity_resolve_candidates,case_graph_trace,case_timeline_build,contradictions_find,dossier_build}
+    volumes:
+      - worker-secrets:/run/worker-secrets
+    healthcheck:
+      test: [CMD, node, dist/src/cli.js, --secret-healthcheck]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 32
+
+  clamav:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: Dockerfile.clamav
+    image: poli-track/newsroom-clamav:local
+    read_only: true
+    # The official entrypoint initializes its volumes as root and clamd then
+    # drops to uid/gid 1000. No network or administration capabilities remain.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    volumes:
+      - clamav-database:/var/lib/clamav
+      - clamav-logs:/var/log/clamav
+      - clamav-socket:/tmp
+    tmpfs:
+      - /run:uid=0,gid=0,mode=0755,nosuid,nodev,noexec
+    healthcheck:
+      test: [CMD, clamav-ready-health]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 6m
+    networks: [scanner-updates]
+    mem_limit: 2g
+    cpus: 2
+
+  worker:
+    <<: *hardened
+    build:
+      context: ../../newsroom-worker
+      dockerfile: Dockerfile
+    image: poli-track/newsroom-worker:local
+    user: "1000:1000"
+    read_only: true
+    stop_grace_period: 30s
+    environment:
+      WORKER_DATABASE_URL_FILE: /run/worker-secrets/worker_database_url
+      SUPABASE_URL: ${SUPABASE_URL:?set the HTTPS Supabase project URL}
+      SUPABASE_SERVICE_ROLE_KEY_FILE: /run/worker-secrets/supabase_service_role_key
+      VAULT_ADDR: ${VAULT_ADDR:?set the HTTPS Vault address}
+      VAULT_TOKEN_FILE: /run/worker-secrets/vault_token
+      VAULT_NAMESPACE: ${VAULT_NAMESPACE:-}
+      VAULT_TRANSIT_MOUNT: ${VAULT_TRANSIT_MOUNT:-transit}
+      VAULT_TRANSIT_KEY: ${VAULT_TRANSIT_KEY:-newsroom-evidence}
+      VAULT_KV_MOUNT: ${VAULT_KV_MOUNT:-secret}
+      GOOGLE_DRIVE_CLIENT_ID_FILE: /run/worker-secrets/google_drive_client_id
+      GOOGLE_DRIVE_CLIENT_SECRET_FILE: /run/worker-secrets/google_drive_client_secret
+      GOOGLE_DRIVE_NOTIFICATION_URL: ${GOOGLE_DRIVE_NOTIFICATION_URL:?set the public HTTPS Drive notification Edge URL}
+      CLAMAV_SOCKET: /run/clamav/clamd.sock
+      WORKER_TMP_DIR: /run/newsroom-worker
+      WORKER_IDENTITY: ${WORKER_IDENTITY:?set a stable unique worker identity}
+      WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-60}
+      WORKER_HEARTBEAT_SECONDS: ${WORKER_HEARTBEAT_SECONDS:-20}
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-2000}
+      WORKER_MAX_INDEX_BYTES: ${WORKER_MAX_INDEX_BYTES:-52428800}
+      WORKER_PARSER_VERSION: ${WORKER_PARSER_VERSION:-plain-text-v1}
+      WORKER_JOB_TYPES: ${WORKER_JOB_TYPES:-evidence_verify,connector_browse,connector_sync,connector_watch_renew,evidence_compare,entity_resolve_candidates,case_graph_trace,case_timeline_build,contradictions_find,dossier_build}
+    volumes:
+      - clamav-socket:/run/clamav:ro
+      - worker-secrets:/run/worker-secrets:ro
+    tmpfs:
+      - /run/newsroom-worker:uid=1000,gid=1000,mode=0700,nosuid,nodev,noexec
+    depends_on:
+      clamav: { condition: service_healthy }
+      secret-custodian: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, node, dist/src/cli.js, --healthcheck]
+      interval: 30s
+      timeout: 12s
+      retries: 3
+      start_period: 15s
+    networks: [worker-egress]
+    mem_limit: 768m
+    cpus: 1
+
+networks:
+  scanner-updates:
+  worker-egress:
+
+volumes:
+  clamav-database:
+  clamav-logs:
+  clamav-socket:
+  worker-secrets:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=1048576,uid=1000,gid=1000,mode=0700,nosuid,nodev,noexec
+
+secrets:
+  worker_database_url:
+    file: ${WORKER_DATABASE_URL_SECRET_FILE:-./secrets/worker-database-url}
+  supabase_service_role_key:
+    file: ${SUPABASE_SERVICE_ROLE_KEY_SECRET_FILE:-./secrets/supabase-service-role-key}
+  vault_token:
+    file: ${VAULT_TOKEN_SECRET_FILE:-./secrets/vault-token}
+  google_drive_client_id:
+    file: ${GOOGLE_DRIVE_CLIENT_ID_SECRET_FILE:-./secrets/google-drive-client-id}
+  google_drive_client_secret:
+    file: ${GOOGLE_DRIVE_CLIENT_SECRET_SECRET_FILE:-./secrets/google-drive-client-secret}

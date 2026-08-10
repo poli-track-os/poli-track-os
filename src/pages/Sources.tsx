@@ -1,8 +1,8 @@
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useMemo } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { useNewsOutletSync } from '@/hooks/use-news-outlet-sync';
 import catalog from '../../data/source-catalog/news-outlets-tier1.json';
 
 interface OutletEntry {
@@ -29,39 +29,11 @@ interface OutletEntry {
 
 const Sources = () => {
   const outlets = (catalog.outlets || []) as OutletEntry[];
-
-  const { data: lastSyncByOutlet } = useQuery({
-    queryKey: ['tier1-news-last-sync'],
-    queryFn: async () => {
-      // raw_news_articles is added in migration 20260528100100 but the
-      // generated supabase types in this repo don't include it yet, so we
-      // call from() through a typed shim. If the table doesn't exist
-      // (operator hasn't applied the migration), we just return an empty
-      // map and the UI shows "—" / "never" — no breakage.
-      const client = supabase as unknown as {
-        from: (t: string) => {
-          select: (s: string) => {
-            order: (c: string, o: { ascending: boolean }) => {
-              limit: (n: number) => Promise<{ data: Array<{ outlet_id: string; fetched_at: string }> | null; error: { message: string } | null }>
-            }
-          }
-        }
-      };
-      const { data, error } = await client
-        .from('raw_news_articles')
-        .select('outlet_id, fetched_at')
-        .order('fetched_at', { ascending: false })
-        .limit(2000);
-      const map = new Map<string, string>();
-      if (error || !data) return map;
-      for (const r of data) {
-        if (!map.has(r.outlet_id)) map.set(r.outlet_id, r.fetched_at);
-      }
-      return map;
-    },
-    staleTime: 60_000,
-    retry: false,
-  });
+  const { data: outletSync } = useNewsOutletSync();
+  const lastSyncByOutlet = useMemo(
+    () => new Map(outletSync?.items.map((item) => [item.outletId, item.lastFetchedAt]) || []),
+    [outletSync],
+  );
 
   const enabled = outlets.filter((o) => o.enabled);
   const disabled = outlets.filter((o) => !o.enabled);
@@ -78,6 +50,12 @@ const Sources = () => {
             {String(catalog.schema_version)} · updated {String(catalog.updated_at)}.
           </p>
         </div>
+
+        {outletSync?.truncated && (
+          <div className="brutalist-border p-3 mb-6 bg-warning/10 text-xs font-mono">
+            Freshness metadata is shown for the first 500 of {outletSync.total.toLocaleString()} tracked outlets.
+          </div>
+        )}
 
         <section className="mb-8">
           <h3 className="font-mono text-xs font-bold text-muted-foreground mb-2">

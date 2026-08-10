@@ -76,11 +76,13 @@ Deno.serve((req) => handle(req, async ({ supabase, url }) => {
       .from("relationships")
       .select("id, subject_id, predicate, object_id, role, valid_from, valid_to")
       .in("subject_id", frontier)
+      .eq("pending_review", false)
       .limit(limit * 2);
     let inQ = supabase
       .from("relationships")
       .select("id, subject_id, predicate, object_id, role, valid_from, valid_to")
       .in("object_id", frontier)
+      .eq("pending_review", false)
       .limit(limit * 2);
     if (predicatesFilter && predicatesFilter.length > 0) {
       outQ = outQ.in("predicate", predicatesFilter);

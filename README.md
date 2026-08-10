@@ -35,7 +35,7 @@ It is built for people who want to look up how a country voted on something, wha
 
 ```bash
 git clone https://github.com/poli-track-os/poli-track-os.git
-cd poli-track
+cd poli-track-os
 npm install
 cp .env.example .env
 npm run dev
@@ -47,13 +47,13 @@ The app reads from Supabase and needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUB
 
 ## Tech stack
 
-- **[React 18](https://react.dev/)** + **[Vite](https://vitejs.dev/)** + **[TypeScript](https://www.typescriptlang.org/)** — frontend.
+- **[React 19](https://react.dev/)** + **[Vite 8](https://vite.dev/)** + **[TypeScript](https://www.typescriptlang.org/)** — frontend.
 - **[TanStack Query](https://tanstack.com/query)** — server-state cache for every fetch.
 - **[Supabase](https://supabase.com/)** (Postgres + edge functions) — database, RLS, and ingestion runtime.
 - **[Tailwind CSS](https://tailwindcss.com/)** + **[Radix UI](https://www.radix-ui.com/)** — styling and accessible primitives.
 - **[Recharts](https://recharts.org/)** — charts on the Data and Relationships pages.
-- **[React Router](https://reactrouter.com/)** — client-side routing.
-- **[Vitest](https://vitest.dev/)** + **[Playwright](https://playwright.dev/)** — unit and E2E tests.
+- **[React Router 8](https://reactrouter.com/)** — client-side routing.
+- **[Vitest](https://vitest.dev/)** and Node's built-in test runner — frontend and service tests.
 
 ## Repository layout
 
@@ -113,7 +113,7 @@ poli-track/
 
 ## Data pipeline
 
-Every piece of politician, event, and proposal data visible in the UI comes from the edge functions under `supabase/functions/` plus the official-roster sync in [`scripts/sync-official-rosters.ts`](./scripts/sync-official-rosters.ts). The weekly [Ingest workflow](./.github/workflows/ingest.yml) runs the official national roster sync before Wikipedia enrichment and position seeding so party and role corrections propagate into downstream views.
+Every piece of politician, event, and proposal data visible in the UI comes from the edge functions under `supabase/functions/` plus the official-roster sync in [`scripts/sync-official-rosters.ts`](./scripts/sync-official-rosters.ts). The weekly [Ingest workflow](./.github/workflows/ingest.yml) runs the official national roster sync and the retained source collectors. Derived position and association seeders are intentionally excluded until they submit evidence-bound changes through the canonical independent-review workflow.
 
 See [INGESTION.md](./INGESTION.md) for an exhaustive breakdown of every source, transform, table, and consumer.
 
@@ -142,7 +142,7 @@ This is separate from the Supabase deploy workflow. GitHub Pages publishes the s
 
 ## Deploying Supabase
 
-The repo is already linked to Supabase project `zygnkwyogazhwxfeatfc`. To update the hosted database schema and edge functions manually:
+The repo is already linked to Supabase project `zygnkwyogazhwxfeatfc`. To update the hosted database schema, edge functions, and checked-in Auth/Function configuration manually:
 
 ```bash
 bash scripts/deploy-supabase.sh
@@ -153,7 +153,7 @@ GitHub also supports automatic Supabase deployment after successful CI on `main`
 - `SUPABASE_ACCESS_TOKEN`
 - `SUPABASE_DB_PASSWORD`
 
-This deploy path updates the Supabase project only. The frontend is still a separate hosting concern.
+This deploy path updates the Supabase project only. The frontend is still a separate hosting concern. The project OAuth 2.1 server and its registered clients remain owner-managed prerequisites; the checked-in Custom Access Token Hook is enabled by `supabase/config.toml` and applied only after migrations and functions deploy successfully.
 
 ## API & MCP
 
@@ -161,6 +161,11 @@ Every piece of data the website shows is also exposed through two machine-readab
 
 - **HTTP API** — one endpoint per SPA route, plus lower-level canonical graph endpoints. Stable JSON envelope, ETag-cacheable, public. See [docs/api.md](./docs/api.md) and the spec at [openapi.yaml](./openapi.yaml).
 - **MCP server** — Model Context Protocol server so Claude Desktop, Cursor, and other LLM clients can query Poli-Track as a first-class tool. 11 tools + 4 prompts. See [docs/mcp.md](./docs/mcp.md). Source under [mcp-server/](./mcp-server/).
+- **Operator privacy** — an opt-in onion-only gateway and its threat boundaries are documented in [docs/operator-privacy.md](./docs/operator-privacy.md).
+- **Evidence seeding** — live seed scope, measured identity gaps, quarantine rules, and source-expansion order are documented in [docs/data-seeding.md](./docs/data-seeding.md).
+- **Private newsroom** — identity, encryption, evidence, connector, publication, and external production gates are documented in [docs/newsroom-architecture.md](./docs/newsroom-architecture.md).
+- **Read-only public nodes** — deterministic signed-release mirroring, public/onion/local modes, and recovery boundaries are documented in [infrastructure/poli-node/README.md](./infrastructure/poli-node/README.md).
+- **SecureDrop boundary** — tip intake is a separate operational system with only a reviewed, sanitized manual handoff. See [docs/securedrop-boundary.md](./docs/securedrop-boundary.md).
 
 Smoke-test the stdio binary locally:
 

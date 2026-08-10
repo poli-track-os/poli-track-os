@@ -1,5 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { XMLParser } from "https://esm.sh/fast-xml-parser@4.5.0";
+import { createClient } from "npm:@supabase/supabase-js@2.112.0";
+import { XMLParser } from "npm:fast-xml-parser@5.10.1";
 
 function serializeError(e: unknown): string {
   if (e instanceof Error) return e.message;

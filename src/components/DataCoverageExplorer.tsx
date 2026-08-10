@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Search } from 'lucide-react';
 import { getAvailabilityHeatmapCellStyle } from '@/lib/data-availability-heatmap';
 import type { ThemeMode } from '@/hooks/use-theme-mode';

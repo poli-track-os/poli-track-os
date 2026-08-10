@@ -1,29 +1,30 @@
 # Poli-Track MCP Server
 
-> **Status**: pre-alpha. Tools are stable; transports may churn.
+> **Status**: pre-alpha. The source-checkout stdio server works; npm publishing
+> and remote deployment are separate release steps and must be verified before
+> advertising their URLs. Eleven reads are public. A twelfth, proposal-only
+> writer appears only when a scoped OAuth access token is configured.
 
 The Poli-Track MCP server gives any [Model Context Protocol](https://modelcontextprotocol.io/) client direct access to the Poli-Track dataset via a small set of typed, schema-validated tools. Claude Desktop, Cursor, VS Code Copilot (with MCP extension), and custom agents can all use it.
 
-Data access is public and read-only. The server is a thin wrapper around the [Poli-Track HTTP API](./api.md); no database credentials are needed.
+Read access is public. The server is a thin wrapper around the [Poli-Track HTTP
+API](./api.md); no database credentials are needed for reads. Writes can only
+create evidence-backed quarantined proposals and require OAuth scopes.
 
 ---
 
 ## Two ways to run it
 
-### 1. stdio — local binary (recommended for Claude Desktop / Cursor)
+### 1. stdio — source checkout (currently supported)
 
 The stdio transport runs Poli-Track as a child process of your MCP client. Zero network overhead, no public endpoint, and the client manages the lifecycle.
 
-Install via npm (publishing pending):
+Build it from this repository:
 
 ```bash
-npm install -g @poli-track-os/mcp-server
-```
-
-Or use `npx` (no install):
-
-```bash
-npx -y @poli-track-os/mcp-server
+cd mcp-server
+npm ci
+npm run build
 ```
 
 Configure **Claude Desktop** — edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
@@ -32,17 +33,19 @@ Configure **Claude Desktop** — edit `~/Library/Application Support/Claude/clau
 {
   "mcpServers": {
     "poli-track": {
-      "command": "npx",
-      "args": ["-y", "@poli-track-os/mcp-server"],
+      "command": "node",
+      "args": ["/absolute/path/to/poli-track-os/mcp-server/dist/stdio.js"],
       "env": {
-        "POLI_TRACK_API_BASE": "https://zygnkwyogazhwxfeatfc.supabase.co/functions/v1"
+        "POLI_TRACK_API_BASE": "https://zygnkwyogazhwxfeatfc.supabase.co/functions/v1",
+        "POLI_TRACK_ACCESS_TOKEN": "optional-short-lived-oauth-token"
       }
     }
   }
 }
 ```
 
-Restart Claude Desktop. The `poli-track` server should appear in the MCP menu with 11 tools, 4 prompts, and 1 resource.
+Restart Claude Desktop. Without a token, `poli-track` should expose 11 tools,
+4 prompts, and 1 resource. A valid token adds `relationships_propose`.
 
 Configure **Cursor** — add to `~/.cursor/mcp.json`:
 
@@ -50,29 +53,72 @@ Configure **Cursor** — add to `~/.cursor/mcp.json`:
 {
   "mcpServers": {
     "poli-track": {
-      "command": "npx",
-      "args": ["-y", "@poli-track-os/mcp-server"],
+      "command": "node",
+      "args": ["/absolute/path/to/poli-track-os/mcp-server/dist/stdio.js"],
       "env": { "POLI_TRACK_API_BASE": "https://zygnkwyogazhwxfeatfc.supabase.co/functions/v1" }
     }
   }
 }
 ```
 
-### 2. Streamable HTTP — remote endpoint
+After the npm package is actually published, these source paths can be replaced
+with `npx -y @poli-track-os/mcp-server`.
 
-If your MCP client supports remote servers, point it at:
+### 2. Streamable HTTP — deployment target
+
+After the Supabase `mcp` function is deployed, its expected URL is:
 
 ```
 https://zygnkwyogazhwxfeatfc.supabase.co/functions/v1/mcp
 ```
 
-The endpoint is a stateless JSON-RPC 2.0 surface (no sessions, no SSE). Features supported: `initialize`, `tools/list`, `tools/call`, `prompts/list`, `prompts/get`, `resources/list`, `resources/read`, `ping`. Authentication is optional; set `Authorization: Bearer <api_key>` only if you have a maintainer-issued key.
+The checked-in endpoint is a stateless JSON-RPC 2.0 surface (no sessions and no
+legacy initialization handshake). Features supported: `tools/list`,
+`tools/call`, `server/discover`, `prompts/list`, `prompts/get`, `resources/list`,
+`resources/read`, and `ping`. Every 2026 request carries matching
+`MCP-Protocol-Version` and `MCP-Method` headers plus the protocol version,
+client info, and capabilities in its per-request `_meta` envelope. Deployment
+is separate from source availability; verify a modern `tools/list` request
+before distributing the URL.
+
+Both checked-in transports use the official SDK v2 and negotiate MCP protocol
+`2026-07-28`. The HTTP writer validates issuer, JWKS signature, audience,
+expiry, owner-approved principal status, exact scopes, predicate allowlists,
+daily quotas, idempotency, evidence bytes/hash, and evidence locators. It calls
+one database RPC that can only create immutable evidence and relationship
+proposals; it cannot publish or modify graph edges.
+
+The OAuth server, token hook, proposal migration, and Edge Functions must all be
+deployed before remote writes work. Do not describe a legacy `api_keys` row or
+a long-lived bearer string as an edit key. The checked-in Supabase OAuth flow is
+for short-lived user access tokens; machine client credentials require a
+separate supported identity provider or future Supabase support.
+
+The repository enables `public.mcp_custom_access_token_hook` through
+`[auth.hook.custom_access_token]` in `supabase/config.toml`; the deployment
+script applies that project configuration only after migrations and functions
+succeed. The owner must still enable the hosted Supabase OAuth 2.1 server,
+register each approved client, and create the matching
+`mcp_writer_principals` grant. Unapproved clients keep the ordinary Supabase
+audience and receive no Poli-Track scopes.
+
+The MCP and proposal functions validate both the upstream `Host` and every
+`X-Forwarded-Host` hop against `MCP_ALLOWED_HOSTS`. The terminating proxy must
+overwrite or remove any client-supplied `X-Forwarded-Host`; the Supabase Kong
+gateway does this, and the onion Caddy configuration removes the inbound value
+before proxying. A custom ingress that blindly preserves this header is not a
+supported deployment boundary.
+
+For an opt-in onion-only gateway and an honest description of what it does and
+does not anonymize, see [MCP operator privacy](./operator-privacy.md).
 
 ---
 
 ## Tools
 
-All tools return both a Markdown summary (for the model to read) and `structuredContent` (the raw envelope from the underlying API, so downstream code can consume the typed fields).
+All tools return both a Markdown summary (for the model to read) and
+`structuredContent` (the typed data object selected from the underlying API
+envelope, so downstream code does not have to parse Markdown).
 
 | Tool | Input | Purpose |
 |---|---|---|
@@ -87,8 +133,18 @@ All tools return both a Markdown summary (for the model to read) and `structured
 | `search_entities` | `query`, `kind?`, `limit?` | Global search across the canonical graph. |
 | `get_timeline` | `subject_id?`, `country?`, `event_type?`, `from?`, `to?`, `limit?`, `cursor?` | Keyset-paginated event stream. |
 | `get_graph` | `seed`, `depth?`, `limit?`, `predicates?` | BFS slice rooted at an entity. |
+| `relationships_propose` | evidence object + bounded proposals | OAuth-only; stage immutable evidence and relationship proposals for review. |
 
-Source files live in [`mcp-server/src/tools/`](../mcp-server/src/tools/). Each tool is a thin wrapper over one Layer 2/3 HTTP endpoint — no data access logic inside the MCP server itself.
+The authenticated newsroom adds scope-filtered investigation, evidence,
+connector/sync, analysis, diagram, changeset, review, and dispute tools. The
+canvas tools manage versions and bounded exports; scene editing itself remains
+in the self-hosted Excalidraw UI. Public volunteer nodes expose only the public
+read tools plus `node_release_info`, `node_health`, and `node_sources`; they do
+not carry proposal, newsroom, connector, review, or publication tools.
+
+Source files live in [`mcp-server/src/tools/`](../mcp-server/src/tools/). The
+reads are thin HTTP wrappers. The writer sends its strict payload to the
+dedicated `relationship-proposals` Edge Function.
 
 ---
 
@@ -160,7 +216,11 @@ The server does not filter responses by trust level — it surfaces everything a
 
 ## Known limitations
 
-- **No write surface.** There is no way to submit corrections via MCP. File an issue at [github.com/poli-track-os/poli-track-os](https://github.com/poli-track-os/poli-track-os) instead.
+- **Proposal writes are not edits.** The optional writer can only add immutable,
+  quarantined evidence/proposals. Review and publication remain separate.
+- **Remote deployment is not verified.** Source and tests exist, but the saved
+  Supabase management credential did not authorize deployment during the
+  2026-08-02 audit.
 - **No sampling / elicitation.** The server doesn't ask the client to run completions or request input.
 - **Stateless only.** The Streamable HTTP transport does not currently support sessions or SSE — every request is independent. Upgrade to the SDK's stateful transport is planned for when we need resumability.
 - **No realtime.** Poli-Track is batch-updated; subscribe to the [releases RSS](https://github.com/poli-track-os/poli-track-os/releases.atom) if you want change notifications.
